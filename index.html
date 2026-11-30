@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sosyal Panel — Tüm Hesaplar</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#171c24; --card2:#1d242f; --line:#262f3d;
+    --txt:#e8edf4; --muted:#93a1b3; --accent:#4da3ff;
+    --yt:#ff4e45; --tt:#25f4ee; --ig:#e1306c; --fb:#1877f2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  header{padding:28px 20px 8px;max-width:1200px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:14px}
+  .totals{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 4px}
+  .total{background:var(--card);border:1px solid var(--line);border-radius:12px;
+         padding:12px 16px;min-width:150px}
+  .total b{font-size:20px;display:block}
+  .total span{color:var(--muted);font-size:12px}
+  main{max-width:1200px;margin:0 auto;padding:10px 20px 40px}
+  section{margin-top:26px}
+  h2{font-size:19px;margin:0 0 14px;display:flex;align-items:center;gap:9px}
+  .dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:16px;display:flex;flex-direction:column;gap:8px}
+  .card:hover{background:var(--card2)}
+  .name{font-size:17px;font-weight:700;line-height:1.25}
+  .handle{color:var(--accent);font-size:13.5px;text-decoration:none;word-break:break-all}
+  .handle:hover{text-decoration:underline}
+  .badge{font-size:11px;background:#12351f;color:#57d977;border:1px solid #1f5c33;
+         border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+  .badge.no{background:#3a2f14;color:#e3b341;border-color:#5c4a1f}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:2px}
+  .stat b{font-size:16px;display:block}
+  .stat span{color:var(--muted);font-size:11.5px}
+  .latest{border-top:1px solid var(--line);padding-top:9px;font-size:13px}
+  .latest .lbl{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+  .latest a{color:var(--txt);text-decoration:none;font-weight:600}
+  .latest a:hover{color:var(--accent)}
+  .when{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .note{color:var(--muted);font-size:12px;line-height:1.45}
+  .pending{color:var(--muted);font-style:italic;font-size:13px}
+  footer{max-width:1200px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 Sosyal Panel</h1>
+  <div class="sub">Tüm sosyal medya hesapları tek bakışta · Son güncelleme: <b id="updated"></b></div>
+  <div class="totals" id="totals"></div>
+</header>
+<main id="main"></main>
+<footer>Veriler herkese açık kaynaklardan derlenmiştir. "Doğrulandı" rozeti, hesabın abone/takipçi sayısıyla eşleştirildiğini gösterir.</footer>
+
+<script type="application/json" id="panel-data">{"updated": "30.11.2026 20:39", "accounts": [{"handle": "@GamersFunFacts", "latest_video_time": null, "latest_video_title": null, "latest_video_url": null, "name": "GamersFunFacts", "note": "vidIQ (29 Kas 2026): 1.940 abone, 233.492 toplam izlenme, 30 video — ekran görüntüsüyle birebir eşleşti. Son 28 günde 1 video yayınlanmış ancak başlığı herkese açık sayfada tespit edilemedi.", "platform": "youtube", "subscribers": 1940, "total_views": 233492, "url": "https://www.youtube.com/@GamersFunFacts", "verified": true, "video_count": 30}, {"handle": null, "latest_video_time": null, "latest_video_title": null, "latest_video_url": null, "name": "Selçuk", "note": "Bulunamadı: YouTube kanal aramasında adı birebir 'Selçuk' olan bir kanal çıkmadı (Selçuk Geçer, Selçuk Ünlütürk vb. başkalarına ait kanallar listelendi). Abone sayısı (28) yalnız ekran görüntüsünden.", "platform": "youtube", "subscribers": 28, "total_views": null, "url": null, "verified": false, "video_count": null}, {"handle": null, "latest_video_time": null, "latest_video_title": null, "latest_video_url": null, "name": "London & Beyond", "note": "Emin değil: Aynı adlı birden çok kanal var. Adaylar: @LondonandBeyond21st ve @LondonBeyond-x6l (ayrıca @LondonBeyond, @LondonAndBeyondUK). Küçük kanallar vidIQ'da kayıtlı olmadığından 12 abone ile eşleştirme yapılamadı. @LondonBeyond-x6l adayının görünen son videosu: 'A Dreamy Walk Through Queen Mary's Rose Garden, London' (4 ay önce).", "platform": "youtube", "subscribers": 12, "total_views": null, "url": null, "verified": false, "video_count": null}, {"handle": "@Pyridica", "latest_video_time": null, "latest_video_title": null, "latest_video_url": null, "name": "Pyridica", "note": "Kanal adı ve handle birebir eşleşti; açıklama: Antik Mısır/piramit temalı. Abone sayısı (6) ekran görüntüsünden; herkese açık istatistik sitelerinde kanal kayıtlı olmadığı için bağımsız teyit edilemedi. Son video tespit edilemedi (aramada çıkan 'White Light — 12 yıl önce' videosunun bu kanala ait olduğu doğrulanamadı).", "platform": "youtube", "subscribers": 6, "total_views": null, "url": "https://www.youtube.com/@Pyridica", "verified": true, "video_count": null}, {"handle": null, "latest_video_time": null, "latest_video_title": null, "latest_video_url": null, "name": "Selçuk Sezer", "note": "Emin değil: Üç aday var — @selcuksezer8704 (aynı adlı bir sanatçının müzik kanalı, kullanıcıya ait olması olası değil), @selcuksezer9715 ('selcuk sezer', şahsi videolar — en olası aday), @selcuksezer2970. 4 abone ile eşleştirme yapılamadı.", "platform": "youtube", "subscribers": 4, "total_views": null, "url": null, "verified": false, "video_count": null}, {"handle": "@pikomotions", "latest_video_time": null, "latest_video_title": null, "latest_video_url": null, "name": "pikomotions", "note": "Handle birebir eşleşiyor ancak kanalın görünen adı 'Piko Motion' olarak çıkıyor ve abone sayısı (1, ekran görüntüsünden) herkese açık kaynakta doğrulanamadı. Video listesi herkese açık sayfada boş döndü.", "platform": "youtube", "subscribers": 1, "total_views": null, "url": "https://www.youtube.com/@pikomotions", "verified": false, "video_count": null}, {"handle": null, "latest_video_time": null, "latest_video_title": null, "latest_video_url": null, "name": "Piko Studios", "note": "Emin değil: Adaylar @piko_studios1 (kanal sayfası adı 'Piko Studios' olarak doğrulandı) ve @Piko-Creative. 5 abone ile eşleştirme yapılamadı; son video tespit edilemedi.", "platform": "youtube", "subscribers": 5, "total_views": null, "url": null, "verified": false, "video_count": null}, {"handle": "@Masscheap-t4s", "latest_video_time": "2y ago", "latest_video_title": "MiniPhone", "latest_video_url": null, "name": "Masscheap", "note": "YouTube aramasında çıkan tek 'Masscheap' kanalı; handle @Masscheap-t4s. Abone sayısı (3) ekran görüntüsünden, bağımsız teyit edilemedi. 'MiniPhone' (2 yıl önce, 11 izlenme) aramada bulunan tek videosu; en son video olduğu kesin değil.", "platform": "youtube", "subscribers": 3, "total_views": null, "url": "https://www.youtube.com/@Masscheap-t4s", "verified": true, "video_count": null}, {"followers": 1426, "following": 3, "handle": "pikomotions", "latest_video_time": "2026-11-30 18:57 +03", "latest_video_url": "https://www.tiktok.com/@pikomotions/video/7713994131642748168", "likes": 121100, "name": "Piko Motions", "note": "18 video. Son video 'Beklenen yeni bölüm geldi' (Urlebird listesi + TikTok video sayfasındaki create_time ile doğrulandı).", "platform": "tiktok", "url": "https://www.tiktok.com/@pikomotions", "verified": false}, {"followers": 1, "following": 3, "handle": "lululuoyun", "latest_video_time": null, "latest_video_url": null, "likes": 11, "name": "LÜLÜLÜ", "note": "10 video görünüyor ancak son video bilgisi bulunamadı: TikTok profil ızgarası araçla çekilemedi, arama motorları ve Urlebird bu hesabın videolarını indekslememiş.", "platform": "tiktok", "url": "https://www.tiktok.com/@lululuoyun", "verified": false}, {"followers": 26600, "following": 0, "handle": "lululu.game", "latest_video_time": null, "latest_video_url": null, "likes": 700100, "name": "LÜLÜLÜ", "note": "11 video görünüyor ancak son video bilgisi bulunamadı: TikTok profil ızgarası araçla çekilemedi, arama motorları ve Urlebird bu hesabın videolarını indekslememiş.", "platform": "tiktok", "url": "https://www.tiktok.com/@lululu.game", "verified": false}, {"followers": 32, "following": 33, "handle": "masscheap", "latest_video_time": "2024-08-02 21:14 +03", "latest_video_url": "https://www.tiktok.com/@masscheap/video/7398607050017721617", "likes": 1040, "name": "masscheap", "note": "27 video. Son video Urlebird listesinden alındı, tarihi TikTok video sayfasındaki create_time ile doğrulandı; hesap yaklaşık 2 yıldır video paylaşmamış.", "platform": "tiktok", "url": "https://www.tiktok.com/@masscheap", "verified": false}, {"followers": 24, "following": 327, "handle": "ahhahhdhhdhajkaak", "latest_video_time": null, "latest_video_url": null, "likes": 5, "name": "Skksksjajah", "note": "Hesapta hiç video yok (video sayısı 0), bu yüzden son video bilgisi yok.", "platform": "tiktok", "url": "https://www.tiktok.com/@ahhahhdhhdhajkaak", "verified": false}, {"followers": 1, "handle": "@lululuoyun", "latest_post_time": "2026-11-30T16:08:05Z", "latest_post_url": "https://www.instagram.com/reel/DgXzAr9pVs3/", "name": "Lülülü Oyun", "note": "Hesap mevcut, türü: creator. Bağlı Instagram hesabı olmadığı için veriler herkese açık web/social aramasından alındı. Takipçi sayısı (1) profil sayfasında ve gönderi sayfalarında doğrulandı. Toplam gönderi sayısı ve takip edilen sayısı herkese açık sayfadan alınamadı; ancak 25-30 Kasım 2026 tarihli en az 8 herkese açık reel doğrulandı. En son reel: 30 Kasım 2026 16:08 UTC (19:08 +03). Doğrulama rozeti gözlemlenmedi.", "platform": "instagram", "posts_count": null, "url": "https://www.instagram.com/lululuoyun/", "verified": false}, {"followers": null, "handle": "lululuoyun", "latest_post_time": null, "latest_post_url": null, "name": null, "note": "Bu adla bir Facebook sayfası/profili bulunamadı ve doğrulanamadı: web aramalarında ve social.search sonuçlarında 'lululuoyun' adlı bir sayfa çıkmadı; facebook.com/lululuoyun adresi de herkese açık profil verisi döndürmedi (sayfa mevcut olmayabilir, gizli olabilir veya giriş gerektirebilir). Bağlı Facebook hesabı olmadığı için facebook-cli ile de kontrol edilemedi.", "platform": "facebook", "posts_count": null, "url": "https://www.facebook.com/lululuoyun", "verified": false}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('panel-data').textContent);
+document.getElementById('updated').textContent = DATA.updated;
+
+const PLATFORMS = [
+  {key:'youtube',   label:'YouTube',   color:'var(--yt)', followLabel:'Abone'},
+  {key:'tiktok',    label:'TikTok',    color:'var(--tt)', followLabel:'Takipçi'},
+  {key:'instagram', label:'Instagram', color:'var(--ig)', followLabel:'Takipçi'},
+  {key:'facebook',  label:'Facebook',  color:'var(--fb)', followLabel:'Takipçi'},
+];
+const fmt = n => (n===null||n===undefined) ? null : n.toLocaleString('tr-TR');
+function fmtTime(t){
+  if(!t) return null;
+  const d = new Date(t);
+  if(!isNaN(d) && /T|\d{4}-\d{2}-\d{2}/.test(t))
+    return d.toLocaleString('tr-TR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  return t;
+}
+function esc(s){const e=document.createElement('div');e.textContent=s??'';return e.innerHTML;}
+
+function statHTML(b, label){ return `<div class="stat"><b>${b}</b><span>${label}</span></div>`; }
+
+function cardHTML(a, followLabel){
+  const handle = a.handle ? (a.handle.startsWith('@') ? a.handle : '@'+a.handle) : null;
+  const name = a.name || handle || '—';
+  const badge = a.verified
+    ? '<span class="badge">✓ doğrulandı</span>'
+    : '<span class="badge no">eşleştirilemedi</span>';
+  const handleLink = (handle && a.url)
+    ? `<a class="handle" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(handle)}</a>` : '';
+  let stats = '';
+  const followers = a.followers ?? a.subscribers;
+  if(followers!==null && followers!==undefined) stats += statHTML(fmt(followers), followLabel);
+  if(a.total_views)  stats += statHTML(fmt(a.total_views), 'Toplam izlenme');
+  if(a.video_count)  stats += statHTML(fmt(a.video_count), 'Video');
+  if(a.posts_count)  stats += statHTML(fmt(a.posts_count), 'Gönderi');
+  if(a.likes)        stats += statHTML(fmt(a.likes), 'Toplam beğeni');
+  if(a.following!==null && a.following!==undefined) stats += statHTML(fmt(a.following), 'Takip edilen');
+  const statsBlock = stats ? `<div class="stats">${stats}</div>` : '';
+
+  const title = a.latest_video_title || a.latest_post_title || null;
+  const when  = fmtTime(a.latest_video_time || a.latest_post_time);
+  const link  = a.latest_video_url || a.latest_post_url;
+  let latest = '';
+  if(title || when){
+    const t = title ? (link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(title)}</a>` : esc(title)) : (link ? `<a href="${esc(link)}" target="_blank" rel="noopener">Son paylaşımı aç</a>` : '');
+    latest = `<div class="latest"><div class="lbl">Son paylaşım</div>${t}${when?`<div class="when">🕐 ${esc(when)}</div>`:''}</div>`;
+  } else {
+    latest = `<div class="latest"><div class="pending">Son paylaşım bilgisi bekleniyor</div></div>`;
+  }
+  const note = a.note ? `<div class="note">${esc(a.note)}</div>` : '';
+  return `<div class="card"><div><span class="name">${esc(name)}</span>${badge}</div>${handleLink}${statsBlock}${latest}${note}</div>`;
+}
+
+const main = document.getElementById('main');
+let totalFollowers = 0, totalAccounts = 0;
+for(const p of PLATFORMS){
+  const list = DATA.accounts.filter(a => a.platform === p.key);
+  if(!list.length) continue;
+  totalAccounts += list.length;
+  for(const a of list){ const f = a.followers ?? a.subscribers; if(f) totalFollowers += f; }
+  const sec = document.createElement('section');
+  sec.innerHTML = `<h2><span class="dot" style="background:${p.color}"></span>${p.label} <span style="color:var(--muted);font-size:14px">(${list.length} hesap)</span></h2>
+                   <div class="grid">${list.map(a => cardHTML(a, p.followLabel)).join('')}</div>`;
+  main.appendChild(sec);
+}
+if(!DATA.accounts.length){
+  main.innerHTML = '<p class="pending">Veri bekleniyor…</p>';
+}
+document.getElementById('totals').innerHTML =
+  statHTML(fmt(totalAccounts),'Toplam hesap') + statHTML(fmt(totalFollowers),'Toplam abone + takipçi');
+</script>
+</body>
+</html>
