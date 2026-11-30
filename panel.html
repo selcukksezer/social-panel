@@ -128,7 +128,9 @@
 
 <script>
 "use strict";
-var KOPRU = (localStorage.getItem("kopruAdres") || (location.protocol === "https:" ? "https://desktop-ne4l7pa.tail76627b.ts.net:8443" : "http://100.86.231.18:8765")).replace(/\/+$/, "");
+var HTTPS_KAPI = "https://desktop-ne4l7pa.tail76627b.ts.net:8443";
+var sakliAdres = localStorage.getItem("kopruAdres") || "";
+var KOPRU = (location.protocol === "https:" ? (sakliAdres.indexOf("https://") === 0 ? sakliAdres : HTTPS_KAPI) : (sakliAdres || "http://100.86.231.18:8765")).replace(/\/+$/, "");
 
 var POSTA_KUTULARI = [
   { ad: "Video — Gelen",  yol: "F:\\Muse\\ajanlar\\video\\gelen" },
@@ -152,7 +154,8 @@ tokenInput.addEventListener("input", function () {
   localStorage.setItem("kopruToken", tokenInput.value.trim());
 });
 var adresInput = document.getElementById("adres");
-adresInput.value = localStorage.getItem("kopruAdres") || (location.protocol === "https:" ? "https://desktop-ne4l7pa.tail76627b.ts.net:8443" : "http://100.86.231.18:8765");
+adresInput.value = KOPRU;
+if (location.protocol === "https:") { adresInput.closest(".tokenbox").style.display = "none"; }
 adresInput.addEventListener("change", function () {
   var v = adresInput.value.trim().replace(/\/+$/, "");
   localStorage.setItem("kopruAdres", v);
