@@ -191,32 +191,51 @@
   .bolum-baslik { font-size: 12.5px; font-weight: 700; color: #aab2c0; margin: 14px 0 8px;
     text-transform: uppercase; letter-spacing: 1px; }
   .bolum-baslik:first-child { margin-top: 0; }
-  /* --- Sohbet ve Mesajlar (okuyucu) --- */
-  .mesaj-grup { margin-bottom: 16px; }
-  .mesaj-grup:last-child { margin-bottom: 0; }
-  .dosya-satir {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    width: 100%; text-align: left; margin-top: 6px;
-    background: #11141a; border: 1px solid #262c3a; color: #e6e9ee;
-    border-radius: 9px; padding: 8px 11px; box-shadow: none;
-    font-size: 12.5px; font-family: Consolas, "Cascadia Mono", monospace; font-weight: 400;
+  /* --- Sohbet ve Mesajlar (sohbet görünümü) --- */
+  .rozet.yesil { background: #15803d; }
+  .kanal-cipler {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px;
+    margin-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
   }
-  .dosya-satir:hover { background: #171c26; }
-  .dosya-satir .ad { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dosya-satir .tarih { color: #7c8594; flex: none; font-size: 11.5px; }
-  .dosya-satir.acik { border-color: #3b82f6; border-radius: 9px 9px 0 0; }
-  .mesaj-govde {
-    max-height: 340px; overflow: auto; background: #0b0d11;
-    border: 1px solid #3b82f6; border-top: none; border-radius: 0 0 9px 9px;
-    padding: 11px 13px;
+  .kanal-cipler::-webkit-scrollbar { height: 6px; }
+  .kanal-cipler::-webkit-scrollbar-thumb { background: #2b303d; border-radius: 6px; }
+  .kanal-cip {
+    flex: none; white-space: nowrap; border-radius: 999px; padding: 6px 13px;
+    background: #11141a; border: 1px solid #2b303d; color: #aab2c0;
+    box-shadow: none; font-size: 12.5px; font-weight: 600;
   }
-  .mesaj-govde pre {
-    white-space: pre-wrap; word-break: break-word;
-    font-family: Consolas, "Cascadia Mono", monospace;
-    font-size: 12.5px; line-height: 1.55; color: #c9d1d9;
+  .kanal-cip:hover { background: #171c26; }
+  .kanal-cip.aktif { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .sohbet-akisi { max-height: 540px; overflow-y: auto; padding: 8px 4px 2px; }
+  .sohbet-akisi::-webkit-scrollbar { width: 9px; }
+  .sohbet-akisi::-webkit-scrollbar-thumb { background: #2b303d; border-radius: 6px; }
+  .daha-eski-btn {
+    width: 100%; margin-bottom: 12px; background: #171a21; color: #aab2c0;
+    border: 1px solid #2b303d; box-shadow: none; font-weight: 600;
   }
-  .mesaj-govde::-webkit-scrollbar { width: 9px; }
-  .mesaj-govde::-webkit-scrollbar-thumb { background: #2b303d; border-radius: 6px; }
+  .daha-eski-btn:hover { background: #1f242f; }
+  .balon { display: flex; gap: 10px; margin-bottom: 13px; }
+  .balon .avatar { width: 34px; height: 34px; font-size: 14px; margin-top: 2px; }
+  .balon-ic {
+    flex: 1; min-width: 0; background: #11141a; border: 1px solid #262c3a;
+    border-radius: 4px 12px 12px 12px; padding: 9px 12px 10px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .22);
+  }
+  .balon-ust { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .balon-ust .ad { font-size: 13.5px; font-weight: 700; }
+  .balon-ust .rol { font-size: 11px; color: #93c5fd; font-family: Consolas, monospace; }
+  .balon-ust .zaman {
+    font-size: 11px; color: #7c8594; font-family: Consolas, monospace;
+    margin-left: auto; flex: none;
+  }
+  .konu-cip {
+    display: inline-block; max-width: 46%; background: #1e293b; color: #bfdbfe;
+    border: 1px solid #334155; border-radius: 999px; font-size: 11px; padding: 1px 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  }
+  .balon-govde { font-size: 13.5px; line-height: 1.55; color: #dbe2ea; word-break: break-word; margin-top: 5px; }
+  .balon-govde ul { margin: 3px 0 3px 18px; }
+  .balon-govde li { margin: 2px 0; }
   .bos-metin { font-size: 12px; color: #596273; font-style: italic; }
   @media (max-width: 560px) {
     body { padding: 16px 14px 36px; }
@@ -918,122 +937,326 @@ function galeri() {
   });
 }
 
-/* ---------- Sohbet ve Mesajlar (okuyucu) ---------- */
-var MESAJ_VERI = null;   /* [{ad, yol, hata, dosyalar:[{ad, tam, tarih, boyut}]}] */
-var MESAJ_ACIK = {};     /* tam yol -> true (açık akordeonlar) */
-var MESAJ_METIN = {};    /* tam yol -> okunan metin (önbellek) */
-var MESAJ_KAYDIR = {};   /* tam yol -> gövde kaydırma konumu */
-function mesajKlasorleri() {
-  var liste = [{ ad: "Sohbet konuları", yol: AJANLAR_YOL + "\\sohbet" }];
-  (AJANLAR || YEDEK_AJANLAR).forEach(function (a) {
-    liste.push({ ad: a.ad + " — Gelen", yol: AJANLAR_YOL + "\\" + a.kutu + "\\gelen" });
-    liste.push({ ad: a.ad + " — Giden", yol: AJANLAR_YOL + "\\" + a.kutu + "\\giden" });
-  });
-  return liste;
+/* ---------- Sohbet ve Mesajlar (sohbet görünümü) ---------- */
+var SOHBET = {
+  kanallar: null,   /* [{id, ad, tur:"konu"|"ajan", yol?, tarih?, boyut?, kutu?, ajanAd?, rol?}] */
+  kanalImza: "",
+  secili: null,     /* seçili kanal id */
+  mesajlar: [],     /* seçili kanalın mesajları (eski -> yeni) */
+  akisImza: "",
+  ilkAnahtar: "",
+  gosterilen: 40,
+  altaYakin: true
+};
+var SOHBET_METIN = {}; /* tam yol -> {tarih, boyut, metin} (değişmeyen dosya yeniden okunmaz) */
+
+function damgaTarih(ad) {
+  var m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(String(ad || ""));
+  if (!m) return 0;
+  var t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+  return isNaN(t) ? 0 : t;
 }
-function mesajGovdeBul(yol) {
-  var govdeler = document.querySelectorAll(".mesaj-govde");
-  for (var i = 0; i < govdeler.length; i++) {
-    if (govdeler[i].getAttribute("data-yol") === yol) return govdeler[i];
-  }
-  return null;
+function zamanMetni(t) {
+  if (!t) return "";
+  var d = new Date(t), s = new Date();
+  var saat = ikiHane(d.getHours()) + ":" + ikiHane(d.getMinutes());
+  if (d.getFullYear() === s.getFullYear() && d.getMonth() === s.getMonth() && d.getDate() === s.getDate()) return saat;
+  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " " + saat;
 }
-function mesajCiz() {
-  var icerik = document.getElementById("kartMesaj").querySelector(".icerik");
-  icerik.querySelectorAll(".mesaj-govde").forEach(function (g) {
-    MESAJ_KAYDIR[g.getAttribute("data-yol")] = g.scrollTop;
-  });
-  if (!MESAJ_VERI) {
-    icerik.innerHTML = '<div class="yukleniyor">Yükleniyor…</div>';
-    return;
-  }
-  var html = MESAJ_VERI.map(function (g) {
-    var h = '<div class="mesaj-grup"><div class="bolum-baslik">' + esc(g.ad) + "</div>";
-    if (g.hata) h += '<div class="hata">' + esc(g.hata) + "</div>";
-    else if (!g.dosyalar.length) h += '<div class="bos-metin">boş</div>';
-    h += g.dosyalar.map(function (f) {
-      var acik = !!MESAJ_ACIK[f.tam];
-      var satir = '<button type="button" class="dosya-satir' + (acik ? " acik" : "") + '" data-yol="' + esc(f.tam) + '">' +
-        '<span class="ad">' + esc(f.ad) + '</span>' +
-        '<span class="tarih">' + (f.tarih ? esc(yasMetni(f.tarih)) : "") + "</span></button>";
-      if (acik) {
-        var metin = MESAJ_METIN[f.tam];
-        satir += '<div class="mesaj-govde" data-yol="' + esc(f.tam) + '"><pre>' +
-          esc(metin == null ? "Yükleniyor…" : metin) + "</pre></div>";
+function gonderenAyristir(kimden) {
+  var s = String(kimden || "").trim();
+  var m = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(s);
+  if (m) return { ad: m[1].trim(), rol: m[2].trim() };
+  return { ad: s || "?", rol: "" };
+}
+/* Görev dosyası: protokol başlığını (Kimden/Kime/Is/Dosyalar/Durum) ayıkla,
+   gövdeye yalnızca Detay bölümünü bırak. Ayrıştırılamazsa metin olduğu gibi döner. */
+function gorevAyristir(metin, yedek) {
+  yedek = yedek || {};
+  var sonuc = { kimden: "", konu: "", durum: "" };
+  var satirlar = String(metin || "").split(/\r?\n/);
+  var govdeSatir = [];
+  var detayBasladi = false;
+  for (var i = 0; i < satirlar.length; i++) {
+    var s = satirlar[i];
+    if (!detayBasladi) {
+      var m = /^\s*(Kimden|Kime|Is|İş|Dosyalar|Durum|Detay)\s*:\s*(.*)$/.exec(s);
+      if (m) {
+        var anahtar = m[1].toLocaleLowerCase("tr-TR");
+        if (anahtar === "detay") {
+          detayBasladi = true;
+          var ilk = m[2].trim();
+          if (ilk !== "" && ilk !== "-") govdeSatir.push(m[2]);
+        } else if (anahtar === "kimden" && !sonuc.kimden) sonuc.kimden = m[2].trim();
+        else if ((anahtar === "is" || anahtar === "iş" || anahtar === "ıs") && !sonuc.konu) sonuc.konu = m[2].trim();
+        else if (anahtar === "durum" && !sonuc.durum) sonuc.durum = m[2].trim();
+        continue;
       }
-      return satir;
-    }).join("");
-    return h + "</div>";
-  }).join("");
-  icerik.innerHTML = html;
-  icerik.querySelectorAll(".mesaj-govde").forEach(function (gd) {
-    var y = gd.getAttribute("data-yol");
-    if (MESAJ_KAYDIR[y]) gd.scrollTop = MESAJ_KAYDIR[y];
-  });
+      if (s.trim() === "") continue; /* başlık bloğu içindeki boş satır */
+      detayBasladi = true;
+      govdeSatir.push(s);
+    } else {
+      govdeSatir.push(s);
+    }
+  }
+  /* Panel biçiminde Durum satırı gövdenin sonunda gelir; başlığa geri al */
+  if (!sonuc.durum) {
+    for (var j = govdeSatir.length - 1; j >= 0; j--) {
+      if (govdeSatir[j].trim() === "") continue;
+      var dm = /^\s*Durum\s*:\s*(.+)$/.exec(govdeSatir[j]);
+      if (dm) { sonuc.durum = dm[1].trim(); govdeSatir.splice(j, 1); }
+      break;
+    }
+  }
+  while (govdeSatir.length && govdeSatir[0].trim() === "") govdeSatir.shift();
+  while (govdeSatir.length && govdeSatir[govdeSatir.length - 1].trim() === "") govdeSatir.pop();
+  var govde = govdeSatir.join("\n");
+  if (!govde && !sonuc.kimden && !sonuc.konu) govde = String(metin || "");
+  var g = gonderenAyristir(sonuc.kimden || yedek.kimden || "");
+  return { gonderen: g.ad, rol: g.rol || yedek.rol || "", konu: sonuc.konu, durum: sonuc.durum, govde: govde, tarih: 0 };
 }
-function mesajMetinTazele(yol) {
-  return post("/files/read-text", { path: yol }).then(function (d) {
+/* Sohbet konusu: "## <ad> — <başlık> (<tarih>)" bölümleri ayrı mesaj olur;
+   ilk bölümden önceki metin (başlık satırı hariç) "Konu" mesajı olarak korunur. */
+function sohbetAyristir(metin) {
+  var mesajlar = [];
+  var giris = [];
+  var bolum = null;
+  function kapat() {
+    if (!bolum) return;
+    var ham = bolum.baslik;
+    var tarih = 0;
+    var pm = /\(([^)]*)\)\s*$/.exec(ham);
+    if (pm) {
+      var pt = Date.parse(pm[1].trim().replace(" ", "T"));
+      if (!isNaN(pt)) tarih = pt;
+      ham = ham.slice(0, pm.index).trim();
+    }
+    var gonderen = "", konu = ham;
+    var ayrac = ham.indexOf(" — ");
+    if (ayrac >= 0) { gonderen = ham.slice(0, ayrac).trim(); konu = ham.slice(ayrac + 3).trim(); }
+    mesajlar.push({
+      gonderen: gonderen || "?", rol: "", konu: konu, durum: "",
+      govde: bolum.satirlar.join("\n").trim(), tarih: tarih
+    });
+    bolum = null;
+  }
+  String(metin || "").split(/\r?\n/).forEach(function (s) {
+    if (/^##\s+/.test(s)) { kapat(); bolum = { baslik: s.replace(/^##\s+/, "").trim(), satirlar: [] }; }
+    else if (bolum) bolum.satirlar.push(s);
+    else giris.push(s);
+  });
+  kapat();
+  var girisMetni = giris.filter(function (s) { return !/^#\s+/.test(s); }).join("\n").trim();
+  if (girisMetni) {
+    mesajlar.unshift({ gonderen: "Konu", rol: "", konu: "", durum: "", govde: girisMetni, tarih: 0 });
+  }
+  return mesajlar;
+}
+/* Önce esc, sonra yalnızca güvenli dönüşümler: **kalın** ve "- " listeleri */
+function govdeHtml(metin) {
+  var satirlar = esc(String(metin || "")).split(/\r?\n/);
+  var html = "", listeAcik = false;
+  function kapat() { if (listeAcik) { html += "</ul>"; listeAcik = false; } }
+  satirlar.forEach(function (s) {
+    var islenmis = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    var madde = /^\s*-\s+(.*)$/.exec(islenmis);
+    if (madde) {
+      if (!listeAcik) { html += "<ul>"; listeAcik = true; }
+      html += "<li>" + madde[1] + "</li>";
+    } else if (islenmis.trim() === "") {
+      kapat();
+    } else {
+      kapat();
+      html += '<div class="satir">' + islenmis + "</div>";
+    }
+  });
+  kapat();
+  return html || '<span class="bos-metin">(içerik yok)</span>';
+}
+function durumRozet(durum) {
+  var ham = String(durum || "").trim();
+  if (!ham) return "";
+  var s = ham.toLocaleLowerCase("tr-TR");
+  var sinif = "rozet gri";
+  if (s.indexOf("bekliyor") === 0) sinif = "rozet sari";
+  else if (s.indexOf("yapiliyor") === 0 || s.indexOf("yapılıyor") === 0) sinif = "rozet";
+  else if (s.indexOf("bitti") === 0 || s.indexOf("tamam") === 0) sinif = "rozet yesil";
+  else if (s.indexOf("hata") === 0) sinif = "rozet kirmizi";
+  return '<span class="' + sinif + '">' + esc(ham) + "</span>";
+}
+function balonHtml(m) {
+  var ust = '<span class="ad">' + esc(m.gonderen) + "</span>" +
+    (m.rol ? '<span class="rol">' + esc(m.rol) + "</span>" : "") +
+    (m.konu ? '<span class="konu-cip" title="' + esc(m.konu) + '">' + esc(m.konu) + "</span>" : "") +
+    durumRozet(m.durum) +
+    '<span class="zaman">' + esc(zamanMetni(m.tarih)) + "</span>";
+  return '<div class="balon">' +
+    '<span class="avatar" style="background:' + avatarRenk(m.gonderen) + '">' + esc(avatarHarf(m.gonderen)) + "</span>" +
+    '<div class="balon-ic"><div class="balon-ust">' + ust + '</div>' +
+    '<div class="balon-govde">' + govdeHtml(m.govde) + "</div></div></div>";
+}
+function kanalAdiDosya(ad) {
+  var s = String(ad || "").replace(/\.md$/i, "").replace(/^\d{8}[-_]?\d{0,4}[-_]?/, "").replace(/[-_]+/g, " ").trim();
+  if (!s) s = String(ad || "konu").replace(/\.md$/i, "");
+  return s.charAt(0).toLocaleUpperCase("tr-TR") + s.slice(1);
+}
+function sohbetKanallari() {
+  var ajanKanallari = (AJANLAR || YEDEK_AJANLAR).map(function (a) {
+    return { id: "ajan:" + a.kutu, ad: a.ad, tur: "ajan", kutu: a.kutu, ajanAd: a.ad, rol: a.rol };
+  });
+  return post("/files/list", { path: AJANLAR_YOL + "\\sohbet" }).then(function (d) {
+    var konular = listeAl(d).filter(function (e) { return !girisDizinMi(e) && /\.md$/i.test(girisAdi(e)); })
+      .sort(function (a, b) { return girisTarih(b) - girisTarih(a); })
+      .map(function (e) {
+        var ad = girisAdi(e);
+        return {
+          id: "konu:" + ad, ad: kanalAdiDosya(ad), tur: "konu",
+          yol: AJANLAR_YOL + "\\sohbet\\" + ad, tarih: girisTarih(e), boyut: girisBoyut(e)
+        };
+      });
+    return konular.concat(ajanKanallari);
+  }).catch(function () { return ajanKanallari; });
+}
+function dosyaMetniAl(tam, tarih, boyut) {
+  var onb = SOHBET_METIN[tam];
+  if (onb && tarih !== 0 && onb.tarih === tarih && onb.boyut === boyut) return Promise.resolve(onb.metin);
+  return post("/files/read-text", { path: tam }).then(function (d) {
     var t = metinAl(d);
-    if (MESAJ_METIN[yol] === t) return;
-    MESAJ_METIN[yol] = t;
-    var g = mesajGovdeBul(yol);
-    if (g) {
-      var pre = g.querySelector("pre");
-      if (pre && pre.textContent !== t) pre.textContent = t;
-    }
-  }).catch(function (e) {
-    if (MESAJ_METIN[yol] == null) {
-      MESAJ_METIN[yol] = "Okunamadı: " + hataMetni(e);
-      var g = mesajGovdeBul(yol);
-      if (g) {
-        var pre = g.querySelector("pre");
-        if (pre) pre.textContent = MESAJ_METIN[yol];
-      }
-    }
+    SOHBET_METIN[tam] = { tarih: tarih, boyut: boyut, metin: t };
+    return t;
   });
 }
-function dosyaTikla(yol) {
-  if (!yol) return;
-  if (MESAJ_ACIK[yol]) {
-    delete MESAJ_ACIK[yol];
-    mesajCiz();
-    return;
+function kanalMesajlariYukle(kanal) {
+  if (kanal.tur === "konu") {
+    return dosyaMetniAl(kanal.yol, kanal.tarih, kanal.boyut).then(function (metin) {
+      var liste = sohbetAyristir(metin);
+      liste.forEach(function (m) { if (!m.tarih) m.tarih = kanal.tarih || 0; });
+      return liste;
+    });
   }
-  MESAJ_ACIK[yol] = true;
-  mesajCiz();
-  mesajMetinTazele(yol);
+  var kok = AJANLAR_YOL + "\\" + kanal.kutu;
+  return Promise.all(["gelen", "giden"].map(function (yon) {
+    return post("/files/list", { path: kok + "\\" + yon }).then(function (d) {
+      return listeAl(d).filter(function (e) { return !girisDizinMi(e) && /\.md$/i.test(girisAdi(e)); })
+        .map(function (e) { return { e: e, yon: yon }; });
+    }).catch(function () { return []; });
+  })).then(function (parcalar) {
+    var hepsi = parcalar[0].concat(parcalar[1]);
+    hepsi.forEach(function (k) { k.tarih = damgaTarih(girisAdi(k.e)) || girisTarih(k.e); });
+    hepsi.sort(function (a, b) { return a.tarih - b.tarih; });
+    hepsi = hepsi.slice(-80); /* en yeni 80 görev dosyası yeterli */
+    return Promise.all(hepsi.map(function (k) {
+      var tam = kok + "\\" + k.yon + "\\" + girisAdi(k.e);
+      var yedek = k.yon === "giden" ? { kimden: kanal.ajanAd, rol: kanal.rol } : {};
+      return dosyaMetniAl(tam, girisTarih(k.e), girisBoyut(k.e)).then(function (metin) {
+        var m = gorevAyristir(metin, yedek);
+        m.tarih = k.tarih;
+        return m;
+      }).catch(function () { return null; });
+    })).then(function (liste) { return liste.filter(function (m) { return !!m; }); });
+  });
+}
+function sohbetIskeletKur() {
+  var icerik = document.getElementById("kartMesaj").querySelector(".icerik");
+  if (!icerik.querySelector(".kanal-cipler")) {
+    icerik.innerHTML = '<div class="kanal-cipler"></div><div class="sohbet-akisi"></div>';
+    SOHBET.kanalImza = "";
+    SOHBET.akisImza = "";
+    SOHBET.ilkAnahtar = "";
+    var akis = icerik.querySelector(".sohbet-akisi");
+    akis.addEventListener("scroll", function () {
+      SOHBET.altaYakin = (akis.scrollHeight - akis.scrollTop - akis.clientHeight) < 90;
+    });
+  }
+  return icerik;
+}
+function sohbetCipleriCiz() {
+  var icerik = sohbetIskeletKur();
+  var imza = (SOHBET.kanallar || []).map(function (k) { return k.id; }).join("|") + ">" + SOHBET.secili;
+  if (imza === SOHBET.kanalImza) return;
+  SOHBET.kanalImza = imza;
+  icerik.querySelector(".kanal-cipler").innerHTML = (SOHBET.kanallar || []).map(function (k) {
+    return '<button type="button" class="kanal-cip' + (k.id === SOHBET.secili ? " aktif" : "") +
+      '" data-kanal="' + esc(k.id) + '">' + esc(k.ad) + "</button>";
+  }).join("");
+}
+function sohbetAkisCiz() {
+  var icerik = sohbetIskeletKur();
+  sohbetCipleriCiz();
+  var akis = icerik.querySelector(".sohbet-akisi");
+  var toplam = SOHBET.mesajlar.length;
+  var goster = SOHBET.mesajlar.slice(Math.max(0, toplam - SOHBET.gosterilen));
+  var ilkAnahtar = goster.length ? (goster[0].tarih + "~" + goster[0].gonderen + "~" + String(goster[0].govde || "").length) : "";
+  var imza = SOHBET.secili + "|" + SOHBET.gosterilen + "|" + goster.map(function (m) {
+    return m.tarih + "~" + m.gonderen + "~" + m.konu + "~" + m.durum + "~" + String(m.govde || "").length;
+  }).join("|");
+  if (imza === SOHBET.akisImza) return;
+  var eskiYukseklik = akis.scrollHeight, eskiKonum = akis.scrollTop;
+  SOHBET.akisImza = imza;
+  var html = "";
+  if (toplam > goster.length) {
+    html += '<button type="button" class="daha-eski-btn">Daha eski mesajlar (' + (toplam - goster.length) + " gizli)</button>";
+  }
+  if (!toplam) html += '<div class="bos-metin">Bu kanalda henüz mesaj yok.</div>';
+  html += goster.map(balonHtml).join("");
+  akis.innerHTML = html;
+  if (SOHBET.altaYakin) {
+    akis.scrollTop = akis.scrollHeight;
+  } else if (SOHBET.ilkAnahtar && ilkAnahtar !== SOHBET.ilkAnahtar) {
+    /* yukarı doğru genişleme (daha eski): görünüm aynı mesajda kalsın */
+    akis.scrollTop = Math.max(0, eskiKonum + (akis.scrollHeight - eskiYukseklik));
+  } else {
+    akis.scrollTop = eskiKonum;
+  }
+  SOHBET.ilkAnahtar = ilkAnahtar;
 }
 function mesajlar() {
-  var klasorler = mesajKlasorleri();
-  return Promise.all(klasorler.map(function (k) {
-    return post("/files/list", { path: k.yol }).then(function (d) {
-      var dosyalar = listeAl(d).filter(function (e) { return !girisDizinMi(e); })
-        .sort(function (a, b) { return girisTarih(b) - girisTarih(a); })
-        .slice(0, 30)
-        .map(function (e) {
-          return { ad: girisAdi(e), tam: k.yol + "\\" + girisAdi(e), tarih: girisTarih(e), boyut: girisBoyut(e) };
-        });
-      return { ad: k.ad, yol: k.yol, dosyalar: dosyalar, hata: "" };
-    }).catch(function (e) {
-      return { ad: k.ad, yol: k.yol, dosyalar: [], hata: hataMetni(e) };
-    });
-  })).then(function (gruplar) {
-    var imza = JSON.stringify(gruplar);
-    var icerik = document.getElementById("kartMesaj").querySelector(".icerik");
-    var cizili = !!icerik.querySelector(".mesaj-grup");
-    MESAJ_VERI = gruplar;
-    if (imza !== mesajlar._imza || !cizili) {
-      mesajlar._imza = imza;
-      mesajCiz();
+  return sohbetKanallari().then(function (kanallar) {
+    SOHBET.kanallar = kanallar;
+    var seciliVar = kanallar.some(function (k) { return k.id === SOHBET.secili; });
+    if (!seciliVar) {
+      SOHBET.secili = kanallar.length ? kanallar[0].id : null;
+      SOHBET.gosterilen = 40;
+      SOHBET.altaYakin = true;
+      SOHBET.mesajlar = [];
     }
-    /* açık dosyaların metni yerinde ve sessizce tazelenir */
-    Object.keys(MESAJ_ACIK).forEach(function (yol) { mesajMetinTazele(yol); });
+    sohbetIskeletKur();
+    sohbetCipleriCiz();
+    var kanal = kanallar.filter(function (k) { return k.id === SOHBET.secili; })[0];
+    if (!kanal) return;
+    return kanalMesajlariYukle(kanal).then(function (liste) {
+      if (SOHBET.secili !== kanal.id) return; /* arada kanal değiştiyse eski sonucu çizme */
+      SOHBET.mesajlar = liste;
+      sohbetAkisCiz();
+    });
+  }).then(function () {
     document.getElementById("noktaMesaj").className = "dot ok";
   }).catch(function (e) { kartHata("kartMesaj", "noktaMesaj", e); });
 }
 document.getElementById("kartMesaj").querySelector(".icerik").addEventListener("click", function (ev) {
-  var b = ev.target && ev.target.closest ? ev.target.closest(".dosya-satir") : null;
-  if (b) dosyaTikla(b.getAttribute("data-yol"));
+  var t = ev.target;
+  if (!t || !t.closest) return;
+  var cip = t.closest(".kanal-cip");
+  if (cip) {
+    var id = cip.getAttribute("data-kanal");
+    if (id && id !== SOHBET.secili) {
+      SOHBET.secili = id;
+      SOHBET.gosterilen = 40;
+      SOHBET.altaYakin = true;
+      SOHBET.mesajlar = [];
+      SOHBET.akisImza = "";
+      SOHBET.ilkAnahtar = "";
+      sohbetCipleriCiz();
+      var akis = document.getElementById("kartMesaj").querySelector(".sohbet-akisi");
+      if (akis) akis.innerHTML = '<div class="yukleniyor">Yükleniyor…</div>';
+      mesajlar();
+    }
+    return;
+  }
+  if (t.closest(".daha-eski-btn")) {
+    SOHBET.gosterilen += 40;
+    sohbetAkisCiz();
+  }
 });
 
 /* ---------- Hızlı eylemler ---------- */
