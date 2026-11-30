@@ -85,6 +85,13 @@
 </style>
 </head>
 <body>
+<div id="kilit" style="position:fixed;inset:0;background:#0f1115;z-index:99;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px">
+  <h2 id="kilitBaslik" style="margin:0;color:#e6e9ef">Muse Paneli</h2>
+  <input type="password" id="kilitSifre" placeholder="şifre" autocomplete="off" style="background:#1a1e27;border:1px solid #2a3040;border-radius:8px;color:#e6e9ef;padding:10px 12px;font-size:15px;width:240px;text-align:center">
+  <button id="kilitBtn" style="background:#3b82f6;color:#fff;border:none;border-radius:8px;padding:9px 22px;font-size:14px;cursor:pointer">Aç</button>
+  <button id="kilitKaldir" style="display:none;background:none;border:none;color:#8b93a3;font-size:12px;cursor:pointer">Şifreyi kaldır</button>
+  <div id="kilitHata" style="color:#f87171;font-size:12px;min-height:14px"></div>
+</div>
 
 <header>
   <span class="dot" id="saglikNokta"></span>
@@ -100,6 +107,7 @@
     <input type="text" id="adres" autocomplete="off" style="width:300px">
   </div>
   <button id="yenileBtn">Yenile</button>
+  <button id="sifreBtn">Şifre</button>
   <div id="sonYenileme">—</div>
 </header>
 
@@ -142,13 +150,13 @@ var POSTA_KUTULARI = [
 ];
 
 var tokenInput = document.getElementById("token");
-tokenInput.value = sessionStorage.getItem("kopruToken") || "";
+tokenInput.value = localStorage.getItem("kopruToken") || "";
 tokenInput.addEventListener("change", function () {
-  sessionStorage.setItem("kopruToken", tokenInput.value.trim());
+  localStorage.setItem("kopruToken", tokenInput.value.trim());
   yenile();
 });
 tokenInput.addEventListener("input", function () {
-  sessionStorage.setItem("kopruToken", tokenInput.value.trim());
+  localStorage.setItem("kopruToken", tokenInput.value.trim());
 });
 var adresInput = document.getElementById("adres");
 adresInput.value = localStorage.getItem("kopruAdres") || "http://100.86.231.18:8765";
@@ -158,7 +166,7 @@ adresInput.addEventListener("change", function () {
   KOPRU = v;
   yenile();
 });
-function token() { return (sessionStorage.getItem("kopruToken") || "").trim(); }
+function token() { return (localStorage.getItem("kopruToken") || "").trim(); }
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -380,7 +388,59 @@ function posta() {
 
 /* ---------- Yenileme ---------- */
 var yenileniyor = false;
+/* ---------- Sayfa kilidi (ekran kilidi; token bu cihazda kalici saklanir) ---------- */
+window.__kilitli = false;
+function ozet(s) {
+  if (window.crypto && crypto.subtle) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (b) {
+      return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+    });
+  }
+  var h = 5381; for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; }
+  return Promise.resolve("djb2-" + h.toString(16));
+}
+var kilitEl = document.getElementById("kilit");
+var kilitBaslik = document.getElementById("kilitBaslik");
+var kilitSifre = document.getElementById("kilitSifre");
+var kilitBtn = document.getElementById("kilitBtn");
+var kilitHata = document.getElementById("kilitHata");
+var kilitKaldir = document.getElementById("kilitKaldir");
+var kilitMod = "ac";
+function kilitGoster(mod) {
+  kilitMod = mod;
+  kilitBaslik.textContent = mod === "kur" ? "Sayfa şifresi belirle" : "Muse Paneli";
+  kilitBtn.textContent = mod === "kur" ? "Kaydet" : "Aç";
+  kilitKaldir.style.display = (mod === "kur" && localStorage.getItem("panelSifreHash")) ? "inline" : "none";
+  kilitHata.textContent = "";
+  kilitSifre.value = "";
+  kilitEl.style.display = "flex";
+  setTimeout(function () { kilitSifre.focus(); }, 50);
+}
+function kilitKapat() { kilitEl.style.display = "none"; window.__kilitli = false; yenile(); }
+kilitBtn.addEventListener("click", function () {
+  var v = kilitSifre.value;
+  if (!v) { kilitHata.textContent = "Şifre boş olamaz"; return; }
+  ozet(v).then(function (h) {
+    if (kilitMod === "kur") {
+      localStorage.setItem("panelSifreHash", h);
+      kilitKapat();
+    } else if (h === localStorage.getItem("panelSifreHash")) {
+      kilitKapat();
+    } else {
+      kilitHata.textContent = "Şifre yanlış";
+    }
+  });
+});
+kilitSifre.addEventListener("keydown", function (e) { if (e.key === "Enter") kilitBtn.click(); });
+kilitKaldir.addEventListener("click", function () {
+  localStorage.removeItem("panelSifreHash");
+  kilitKapat();
+});
+document.getElementById("sifreBtn").addEventListener("click", function () { kilitGoster("kur"); });
+if (localStorage.getItem("panelSifreHash")) { window.__kilitli = true; kilitGoster("ac"); }
+
 function yenile() {
+  if (window.__kilitli) return;
   if (yenileniyor) return;
   yenileniyor = true;
   var gorevler = [saglik()];
