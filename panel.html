@@ -48,6 +48,8 @@
   }
   button:hover { background: #2563eb; }
   button:active { transform: translateY(1px); }
+  button.tehlike { background: #7f1d1d; }
+  button.tehlike:hover { background: #991b1b; }
   #sonYenileme { font-size: 12px; color: #7c8594; font-family: Consolas, monospace; }
   .grid {
     display: grid; gap: 16px;
@@ -81,7 +83,7 @@
     font-size: 12px; color: #aab2c0; font-family: Consolas, monospace;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 0;
   }
-  .kutu .bos { font-size: 12px; color: #59627380; color: #596273; font-style: italic; }
+  .kutu .bos { font-size: 12px; color: #596273; font-style: italic; }
   .is-satir { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 13px; border-bottom: 1px solid #1e222c; }
   .is-satir:last-child { border-bottom: none; }
   .is-satir .ad { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -90,14 +92,63 @@
     font-family: Consolas, monospace; font-size: 11.5px; color: #aab2c0;
     white-space: pre-wrap; word-break: break-word; max-height: 90px; overflow: hidden;
   }
+  /* --- v2 ekleri --- */
+  .rozet {
+    display: inline-block; min-width: 20px; text-align: center;
+    background: #1d4ed8; color: #fff; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; padding: 1px 7px; vertical-align: middle;
+  }
+  .rozet.sari { background: #a16207; }
+  .rozet.kirmizi { background: #b91c1c; }
+  .rozet.gri { background: #374151; }
+  #baslikRozet { margin-left: 4px; display: none; }
+  .ajan-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .ajan { background: #11141a; border: 1px solid #232733; border-radius: 10px; padding: 12px 14px; }
+  .ajan .ust { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .ajan .ad { font-size: 15px; font-weight: 700; }
+  .ajan .rol { font-size: 12px; color: #93c5fd; font-family: Consolas, monospace; }
+  .ajan .isi { font-size: 12px; color: #aab2c0; line-height: 1.45; margin: 4px 0 8px;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ajan .alt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #8b93a3; }
+  canvas.spark { width: 100%; height: 56px; display: block; margin-top: 8px;
+    background: #11141a; border: 1px solid #232733; border-radius: 8px; }
+  .grafik-etiket { font-size: 11.5px; color: #8b93a3; margin-top: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .is-kart { background: #11141a; border: 1px solid #232733; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+  .is-kart.hata-kart { border-color: #7f1d1d; }
+  .is-kart .ust { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+  .is-kart .ad { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .is-kart .log { font-family: Consolas, monospace; font-size: 11.5px; color: #8b93a3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+  .is-kart .sure { font-size: 11.5px; color: #7c8594; font-family: Consolas, monospace; }
+  .galeri { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .galeri .oge { background: #11141a; border: 1px solid #232733; border-radius: 10px; overflow: hidden; }
+  .galeri .oge img { width: 100%; height: 110px; object-fit: cover; display: block; background: #0b0d11; }
+  .galeri .oge .yer { height: 110px; display: flex; align-items: center; justify-content: center;
+    font-size: 26px; color: #596273; background: #0b0d11; font-family: Consolas, monospace; }
+  .galeri .oge .bilgi { padding: 7px 9px; font-size: 11.5px; }
+  .galeri .oge .bilgi .ad { font-family: Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .galeri .oge .bilgi .alt { color: #7c8594; margin-top: 2px; }
+  .form-satir { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .form-satir label { font-size: 12.5px; color: #8b93a3; display: block; margin-bottom: 4px; }
+  select, textarea, input.metin {
+    background: #11141a; border: 1px solid #2b303d; color: #e6e9ee;
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; width: 100%;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  select:focus, textarea:focus, input.metin:focus { outline: none; border-color: #3b82f6; }
+  textarea { min-height: 74px; resize: vertical; }
+  .eylem-msg { font-size: 13px; margin-top: 8px; }
+  .eylem-msg.ok { color: #4ade80; } .eylem-msg.hata { color: #f87171; }
+  .bolum-baslik { font-size: 12.5px; font-weight: 700; color: #aab2c0; margin: 14px 0 8px;
+    text-transform: uppercase; letter-spacing: 1px; }
+  .bolum-baslik:first-child { margin-top: 0; }
 </style>
 </head>
 <body>
-</div>
 
 <header>
   <span class="dot" id="saglikNokta"></span>
-  <h1>Muse Kontrol Paneli</h1>
+  <h1>Muse Kontrol Paneli <span class="rozet kirmizi" id="baslikRozet" title="Bekleyen + yapılıyor görev sayısı"></span></h1>
   <div id="kopruDurum">Köprü durumu alınıyor…</div>
   <div class="spacer"></div>
   <div class="tokenbox">
@@ -128,8 +179,46 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card wide" id="kartAjanlar">
+    <h2><span class="dot" id="noktaAjanlar"></span>Ajanlar</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
+  <div class="card" id="kartEylem">
+    <h2><span class="dot ok"></span>Hızlı Eylemler</h2>
+    <div class="icerik">
+      <div class="bolum-baslik">Yeni görev yaz</div>
+      <div class="form-satir">
+        <div style="flex:1;min-width:180px">
+          <label for="gorevAjan">Ajan</label>
+          <select id="gorevAjan"></select>
+        </div>
+        <div style="flex:2;min-width:220px">
+          <label for="gorevBaslik">İş başlığı</label>
+          <input class="metin" type="text" id="gorevBaslik" placeholder="örn. Videoyu YouTube'a yükle">
+        </div>
+      </div>
+      <div class="form-satir">
+        <div style="flex:1;min-width:260px">
+          <label for="gorevDetay">Detay</label>
+          <textarea id="gorevDetay" placeholder="Görevin ayrıntıları…"></textarea>
+        </div>
+      </div>
+      <button id="gorevGonderBtn">Görevi kutuya bırak</button>
+      <div class="eylem-msg" id="gorevMsg"></div>
+      <div class="bolum-baslik">Köprü</div>
+      <button class="tehlike" id="restartBtn">Köprüyü yeniden başlat</button>
+      <div class="eylem-msg" id="restartMsg"></div>
+    </div>
+  </div>
+
   <div class="card wide" id="kartPosta">
     <h2><span class="dot" id="noktaPosta"></span>Ajan Posta Kutuları ve Üretim</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
+  <div class="card wide" id="kartGaleri">
+    <h2><span class="dot" id="noktaGaleri"></span>Üretim Galerisi</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 </div>
@@ -139,6 +228,7 @@
 var HTTPS_KAPI = "https://desktop-ne4l7pa.tail76627b.ts.net:8443";
 var sakliAdres = localStorage.getItem("kopruAdres") || "";
 var KOPRU = (location.protocol === "https:" ? (sakliAdres.indexOf("https://") === 0 ? sakliAdres : HTTPS_KAPI) : (sakliAdres || "http://100.86.231.18:8765")).replace(/\/+$/, "");
+var AJANLAR_YOL = "F:\\Muse\\ajanlar";
 
 var POSTA_KUTULARI = [
   { ad: "Video — Gelen",  yol: "F:\\Muse\\ajanlar\\video\\gelen" },
@@ -151,6 +241,17 @@ var POSTA_KUTULARI = [
   { ad: "Üretim — Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
   { ad: "Üretim — Oyun",  yol: "F:\\Muse\\ajanlar\\uretim\\oyun" }
 ];
+var URETIM_KLASORLERI = [
+  { ad: "Üretim — Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
+  { ad: "Üretim — Oyun",  yol: "F:\\Muse\\ajanlar\\uretim\\oyun" }
+];
+var YEDEK_AJANLAR = [
+  { ad: "Muse", rol: "bot", isi: "", kutu: "bot" },
+  { ad: "Video", rol: "video", isi: "", kutu: "video" },
+  { ad: "Oyun", rol: "oyun", isi: "", kutu: "oyun" },
+  { ad: "GKK", rol: "gkk", isi: "", kutu: "gkk" }
+];
+var AJANLAR = null; /* ROLLER.md'den okununca dolar */
 
 var tokenInput = document.getElementById("token");
 tokenInput.value = localStorage.getItem("kopruToken") || "";
@@ -203,6 +304,34 @@ function hataMetni(e) {
   if (!e) return "bilinmeyen hata";
   if (e.message) return e.message;
   return String(e);
+}
+function metinAl(d) {
+  if (d == null) return "";
+  if (typeof d === "string") return d;
+  return d.text || d.content || d.data || d.value || "";
+}
+function sureMetni(ms) {
+  if (ms == null || isNaN(ms) || ms < 0) return "";
+  var sn = Math.round(ms / 1000);
+  if (sn < 60) return sn + " sn";
+  var dk = Math.floor(sn / 60);
+  if (dk < 60) return dk + " dk " + (sn % 60) + " sn";
+  var sa = Math.floor(dk / 60);
+  return sa + " sa " + (dk % 60) + " dk";
+}
+function yasMetni(t) {
+  if (!t) return "rapor yok";
+  var ms = Date.now() - t;
+  if (ms < 0) ms = 0;
+  if (ms < 60000) return "az önce";
+  return sureMetni(ms) + " önce";
+}
+function boyutMetni(b) {
+  if (b == null || isNaN(Number(b))) return "";
+  var n = Number(b);
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (Math.round(n / 102.4) / 10).toLocaleString("tr-TR") + " KB";
+  return (Math.round(n / 104857.6) / 10).toLocaleString("tr-TR") + " MB";
 }
 
 function post(yol, govde) {
@@ -287,54 +416,70 @@ function bilgisayar() {
   }).catch(function (e) { kartHata("kartBilgisayar", "noktaBilgisayar", e); });
 }
 
-/* ---------- Performans ---------- */
+/* ---------- Performans + geçmiş grafikleri ---------- */
+var PERF_GECMIS = []; /* {t, cpu, ram} — sayfa açıkken birikir, son 1 saat */
+function cizGrafik(id, anahtar, renk, birim) {
+  var cv = document.getElementById(id);
+  if (!cv || !cv.getContext) return;
+  var genis = cv.clientWidth || 300, yuksek = 56;
+  if (cv.width !== genis) cv.width = genis;
+  if (cv.height !== yuksek) cv.height = yuksek;
+  var ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, genis, yuksek);
+  var simdi = Date.now();
+  var noktalar = PERF_GECMIS.filter(function (p) { return typeof p[anahtar] === "number" && !isNaN(p[anahtar]); });
+  ctx.fillStyle = "#8b93a3";
+  ctx.font = "10px Consolas, monospace";
+  if (noktalar.length < 2) {
+    ctx.fillText("Grafik için veri birikiyor… (" + noktalar.length + " örnek)", 8, 20);
+    return;
+  }
+  var maks = 0, min = Infinity;
+  noktalar.forEach(function (p) { if (p[anahtar] > maks) maks = p[anahtar]; if (p[anahtar] < min) min = p[anahtar]; });
+  if (anahtar === "cpu") { maks = Math.max(maks, 10); min = 0; }
+  if (maks <= min) maks = min + 1;
+  var t0 = simdi - 3600000;
+  function X(t) { return ((t - t0) / 3600000) * (genis - 8) + 4; }
+  function Y(v) { return yuksek - 14 - ((v - min) / (maks - min)) * (yuksek - 24); }
+  ctx.beginPath();
+  noktalar.forEach(function (p, i) {
+    var x = X(Math.max(p.t, t0)), y = Y(p[anahtar]);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = renk; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.lineTo(X(Math.min(noktalar[noktalar.length - 1].t, simdi)), yuksek - 12);
+  ctx.lineTo(X(Math.max(noktalar[0].t, t0)), yuksek - 12);
+  ctx.closePath();
+  ctx.fillStyle = renk + "33"; ctx.fill();
+  var son = noktalar[noktalar.length - 1][anahtar];
+  ctx.fillStyle = "#aab2c0";
+  ctx.fillText("son: " + (Math.round(son * 10) / 10).toLocaleString("tr-TR") + " " + birim +
+    " · en yüksek: " + (Math.round(maks * 10) / 10).toLocaleString("tr-TR") + " " + birim +
+    " · " + noktalar.length + " örnek (son 1 saat)", 8, yuksek - 2);
+}
 function performans() {
-  kartYukleniyor("kartPerf");
   return post("/perf/sample", { processName: "Muse", seconds: 1 }).then(function (d) {
     d = d || {};
+    var cpu = (d.cpuPercent == null || isNaN(Number(d.cpuPercent))) ? null : Number(d.cpuPercent);
+    var ram = (d.ramMB == null || isNaN(Number(d.ramMB))) ? null : Number(d.ramMB);
+    PERF_GECMIS.push({ t: Date.now(), cpu: cpu, ram: ram });
+    var sinir = Date.now() - 3600000;
+    PERF_GECMIS = PERF_GECMIS.filter(function (p) { return p.t >= sinir; });
     var html =
       '<div class="kv"><span class="k">İşlemci</span><span class="v"><span class="big">%' + esc(sayi(d.cpuPercent)) + "</span></span></div>" +
       '<div class="kv"><span class="k">Bellek (RAM)</span><span class="v mono">' + esc(sayi(d.ramMB, "MB")) + "</span></div>" +
       '<div class="kv"><span class="k">Bellek değişimi</span><span class="v mono">' + esc(sayi(d.ramDeltaMB, "MB")) + "</span></div>" +
-      '<div class="kv"><span class="k">Süreç no (PID)</span><span class="v mono">' + esc(d.pid == null ? "—" : d.pid) + "</span></div>";
+      '<div class="kv"><span class="k">Süreç no (PID)</span><span class="v mono">' + esc(d.pid == null ? "—" : d.pid) + "</span></div>" +
+      '<div class="grafik-etiket">İşlemci — son 1 saat</div><canvas class="spark" id="grafikCpu"></canvas>' +
+      '<div class="grafik-etiket">Bellek — son 1 saat</div><canvas class="spark" id="grafikRam"></canvas>';
     document.getElementById("kartPerf").querySelector(".icerik").innerHTML = html;
     document.getElementById("noktaPerf").className = "dot ok";
+    cizGrafik("grafikCpu", "cpu", "#60a5fa", "%");
+    cizGrafik("grafikRam", "ram", "#4ade80", "MB");
   }).catch(function (e) { kartHata("kartPerf", "noktaPerf", e); });
 }
 
-/* ---------- İşler ---------- */
-function isDurumSinif(s) {
-  s = String(s || "").toLowerCase();
-  if (s.indexOf("run") >= 0 || s.indexOf("calis") >= 0 || s.indexOf("çalış") >= 0) return "durum-sari";
-  if (s.indexOf("fail") >= 0 || s.indexOf("error") >= 0 || s.indexOf("hata") >= 0 || s.indexOf("kill") >= 0) return "durum-kirmizi";
-  if (s.indexOf("done") >= 0 || s.indexOf("finish") >= 0 || s.indexOf("bitti") >= 0 || s.indexOf("exit") >= 0 || s.indexOf("ok") >= 0) return "durum-yesil";
-  return "durum-gri";
-}
-function isler() {
-  kartYukleniyor("kartIsler");
-  return post("/jobs/list", {}).then(function (d) {
-    var liste = [];
-    if (Array.isArray(d)) liste = d;
-    else if (d && Array.isArray(d.jobs)) liste = d.jobs;
-    else if (d && Array.isArray(d.items)) liste = d.items;
-    var html = '<div class="kv"><span class="k">Toplam iş</span><span class="v"><span class="big">' + liste.length + "</span></span></div>";
-    var son = liste.slice(-6).reverse();
-    if (son.length) {
-      html += son.map(function (is) {
-        is = is || {};
-        var ad = is.name || is.file || is.command || is.id || kisaJson(is, 60);
-        var durum = is.status || is.state || (is.running ? "running" : "") || "";
-        return '<div class="is-satir"><span class="ad">' + esc(ad) + '</span><span class="' + isDurumSinif(durum) + '">' + esc(durum) + "</span></div>";
-      }).join("");
-    } else {
-      html += '<div class="sub">Kayıtlı iş yok.</div>';
-    }
-    document.getElementById("kartIsler").querySelector(".icerik").innerHTML = html;
-    document.getElementById("noktaIsler").className = "dot ok";
-  }).catch(function (e) { kartHata("kartIsler", "noktaIsler", e); });
-}
-
-/* ---------- Posta kutuları ---------- */
+/* ---------- Liste giriş yardımcıları ---------- */
 function girisAdi(e) {
   if (e == null) return "";
   if (typeof e === "string") return e;
@@ -354,8 +499,189 @@ function girisTarih(e) {
 }
 function girisDizinMi(e) {
   if (!e || typeof e !== "object") return false;
-  return e.isDirectory === true || e.directory === true || e.type === "directory" || e.kind === "directory";
+  return e.isDirectory === true || e.directory === true || e.dir === true ||
+    e.type === "directory" || e.kind === "directory";
 }
+function girisBoyut(e) {
+  if (!e || typeof e !== "object") return null;
+  if (typeof e.size === "number") return e.size;
+  if (typeof e.length === "number") return e.length;
+  return null;
+}
+function listeAl(d) {
+  if (Array.isArray(d)) return d;
+  if (d && Array.isArray(d.entries)) return d.entries;
+  if (d && Array.isArray(d.items)) return d.items;
+  if (d && Array.isArray(d.files)) return d.files;
+  return [];
+}
+
+/* ---------- İşler (kartlı) ---------- */
+function isDurumSinif(s) {
+  s = String(s || "").toLowerCase();
+  if (s.indexOf("run") >= 0 || s.indexOf("calis") >= 0 || s.indexOf("çalış") >= 0) return "durum-sari";
+  if (s.indexOf("fail") >= 0 || s.indexOf("error") >= 0 || s.indexOf("hata") >= 0 || s.indexOf("kill") >= 0 || s.indexOf("stop") >= 0) return "durum-kirmizi";
+  if (s.indexOf("done") >= 0 || s.indexOf("finish") >= 0 || s.indexOf("bitti") >= 0 || s.indexOf("exit") >= 0 || s.indexOf("ok") >= 0) return "durum-yesil";
+  return "durum-gri";
+}
+function isSuresi(is) {
+  if (typeof is.elapsedMs === "number") return sureMetni(is.elapsedMs);
+  if (typeof is.durationMs === "number") return sureMetni(is.durationMs);
+  var bas = is.startedAt || is.startTime || is.createdAt || is.queuedAt;
+  var bit = is.finishedAt || is.endedAt || is.completedAt;
+  var b = bas ? Date.parse(bas) : NaN, s = bit ? Date.parse(bit) : NaN;
+  if (!isNaN(b) && !isNaN(s)) return sureMetni(s - b);
+  if (!isNaN(b)) return sureMetni(Date.now() - b) + " (sürüyor)";
+  return "";
+}
+function sonLogSatiri(id, hedefId) {
+  if (id == null || id === "") return;
+  post("/jobs/output", { jobId: id }).then(function (d) {
+    var satir = "";
+    if (Array.isArray(d)) satir = d.length ? String(d[d.length - 1]) : "";
+    else if (d && Array.isArray(d.lines)) satir = d.lines.length ? String(d.lines[d.lines.length - 1]) : "";
+    else if (d && Array.isArray(d.output)) satir = d.output.length ? String(d.output[d.output.length - 1]) : "";
+    else {
+      var metin = metinAl(d);
+      if (metin) { var parcalar = metin.split(/\r?\n/).filter(function (x) { return x.trim() !== ""; }); satir = parcalar.length ? parcalar[parcalar.length - 1] : ""; }
+    }
+    var el = document.getElementById(hedefId);
+    if (el) el.textContent = satir ? ("› " + satir) : "";
+  }).catch(function () { /* log alınamazsa kart yine de görünür */ });
+}
+function isler() {
+  kartYukleniyor("kartIsler");
+  return post("/jobs/list", {}).then(function (d) {
+    var liste = [];
+    if (Array.isArray(d)) liste = d;
+    else if (d && Array.isArray(d.jobs)) liste = d.jobs;
+    else if (d && Array.isArray(d.items)) liste = d.items;
+    var html = '<div class="kv"><span class="k">Toplam iş</span><span class="v"><span class="big">' + liste.length + "</span></span></div>";
+    var son = liste.slice(-6).reverse();
+    if (son.length) {
+      html += son.map(function (is, idx) {
+        is = is || {};
+        var ad = is.name || is.file || is.command || is.id || kisaJson(is, 60);
+        var durum = is.status || is.state || (is.running ? "running" : "") || "";
+        var sinif = isDurumSinif(durum);
+        var sure = isSuresi(is);
+        return '<div class="is-kart' + (sinif === "durum-kirmizi" ? " hata-kart" : "") + '">' +
+          '<div class="ust"><span class="ad">' + esc(ad) + '</span><span class="' + sinif + '">' + esc(durum) + "</span></div>" +
+          (sure ? '<div class="sure">süre: ' + esc(sure) + "</div>" : "") +
+          '<div class="log" id="islog' + idx + '">log yükleniyor…</div></div>';
+      }).join("");
+    } else {
+      html += '<div class="sub">Kayıtlı iş yok.</div>';
+    }
+    document.getElementById("kartIsler").querySelector(".icerik").innerHTML = html;
+    document.getElementById("noktaIsler").className = "dot ok";
+    son.forEach(function (is, idx) { sonLogSatiri(is.id || is.jobId, "islog" + idx); });
+  }).catch(function (e) { kartHata("kartIsler", "noktaIsler", e); });
+}
+
+/* ---------- Ajanlar (ROLLER.md) ---------- */
+function rollerAyristir(metin) {
+  var ajanlar = [];
+  String(metin || "").split(/\r?\n/).forEach(function (satir) {
+    satir = satir.trim();
+    if (satir.charAt(0) !== "|") return;
+    var hucreler = satir.split("|").map(function (h) { return h.trim(); });
+    /* başta/sonda boş hücreler düşer: [_, Ad, Rol, İşi, Kutu, _] */
+    hucreler = hucreler.filter(function (h, i) { return !(i === 0 && h === "") && !(i === hucreler.length - 1 && h === ""); });
+    if (hucreler.length < 4) return;
+    if (/^ad$/i.test(hucreler[0]) || /^-+$/.test(hucreler[0].replace(/:/g, ""))) return;
+    ajanlar.push({
+      ad: hucreler[0],
+      rol: hucreler[1],
+      isi: hucreler[2],
+      kutu: hucreler[3].replace(/\\+$/, "")
+    });
+  });
+  return ajanlar;
+}
+function gorevDurumlari(klasor) {
+  return post("/files/list", { path: klasor }).then(function (d) {
+    var dosyalar = listeAl(d).filter(function (e) {
+      return !girisDizinMi(e) && /\.md$/i.test(girisAdi(e));
+    }).slice(0, 40);
+    var sayac = { bekliyor: 0, yapiliyor: 0, toplam: dosyalar.length };
+    return Promise.all(dosyalar.map(function (e) {
+      return post("/files/read-text", { path: klasor + "\\" + girisAdi(e) }).then(function (rd) {
+        var m = /(?:^|\n)\s*Durum:\s*(\S+)/i.exec(metinAl(rd));
+        if (m) {
+          var s = m[1].toLocaleLowerCase("tr-TR");
+          if (s.indexOf("bekliyor") === 0) sayac.bekliyor++;
+          else if (s.indexOf("yapiliyor") === 0 || s.indexOf("yapılıyor") === 0) sayac.yapiliyor++;
+        }
+      }).catch(function () { /* okunamayan dosya sayıma girmez */ });
+    })).then(function () { return sayac; });
+  });
+}
+function kalpAtisi(klasor) {
+  return post("/files/list", { path: klasor }).then(function (d) {
+    var rapor = listeAl(d).filter(function (e) {
+      return !girisDizinMi(e) && girisAdi(e).toLocaleLowerCase("tr-TR") === "durum_raporu.txt";
+    })[0];
+    return rapor ? girisTarih(rapor) : 0;
+  });
+}
+function baslikRozetGuncelle(toplam) {
+  var r = document.getElementById("baslikRozet");
+  if (toplam > 0) {
+    r.style.display = "inline-block";
+    r.textContent = toplam + " görev açık";
+    document.title = "(" + toplam + ") Muse Kontrol Paneli";
+  } else {
+    r.style.display = "none";
+    document.title = "Muse Kontrol Paneli";
+  }
+}
+function ajanlar() {
+  return post("/files/read-text", { path: AJANLAR_YOL + "\\ROLLER.md" }).then(function (d) {
+    var bulunan = rollerAyristir(metinAl(d));
+    AJANLAR = bulunan.length ? bulunan : YEDEK_AJANLAR.slice();
+  }).catch(function () {
+    AJANLAR = YEDEK_AJANLAR.slice();
+  }).then(function () {
+    gorevSecimiDoldur();
+    var icerik = document.getElementById("kartAjanlar").querySelector(".icerik");
+    icerik.innerHTML = '<div class="ajan-grid">' + AJANLAR.map(function (a, i) {
+      return '<div class="ajan" id="ajan' + i + '"><div class="ust"><span class="dot" id="ajanNokta' + i + '"></span>' +
+        '<span class="ad">' + esc(a.ad) + '</span><span class="rol">' + esc(a.rol) + "</span></div>" +
+        '<div class="isi">' + esc(a.isi) + '</div><div class="yukleniyor">Durum alınıyor…</div></div>';
+    }).join("") + "</div>";
+    var toplamAcik = 0;
+    var islerP = AJANLAR.map(function (a, i) {
+      var klasor = AJANLAR_YOL + "\\" + a.kutu;
+      return Promise.all([
+        kalpAtisi(klasor).catch(function () { return 0; }),
+        gorevDurumlari(klasor + "\\gelen").catch(function () { return { bekliyor: 0, yapiliyor: 0, toplam: 0 }; })
+      ]).then(function (sonuc) {
+        var kalp = sonuc[0], sayac = sonuc[1];
+        toplamAcik += sayac.bekliyor + sayac.yapiliyor;
+        var sessizMs = kalp ? (Date.now() - kalp) : Infinity;
+        var noktaSinif = !kalp ? "dot bad" : (sessizMs > 3600000 ? "dot warn" : "dot ok");
+        var kart = document.getElementById("ajan" + i);
+        var nokta = document.getElementById("ajanNokta" + i);
+        if (nokta) nokta.className = noktaSinif;
+        if (kart) {
+          var alt = '<span>kalp atışı: ' + esc(yasMetni(kalp)) + "</span>";
+          if (sessizMs > 3600000) alt += '<span class="rozet sari">1 saati geçti</span>';
+          if (sayac.bekliyor > 0) alt += '<span class="rozet kirmizi">' + sayac.bekliyor + " bekliyor</span>";
+          if (sayac.yapiliyor > 0) alt += '<span class="rozet">' + sayac.yapiliyor + " yapılıyor</span>";
+          if (sayac.bekliyor === 0 && sayac.yapiliyor === 0) alt += '<span class="rozet gri">açık görev yok</span>';
+          kart.querySelector(".yukleniyor").outerHTML = '<div class="alt">' + alt + "</div>";
+        }
+      });
+    });
+    return Promise.all(islerP).then(function () {
+      baslikRozetGuncelle(toplamAcik);
+      document.getElementById("noktaAjanlar").className = "dot ok";
+    });
+  }).catch(function (e) { kartHata("kartAjanlar", "noktaAjanlar", e); });
+}
+
+/* ---------- Posta kutuları ---------- */
 function posta() {
   var icerik = document.getElementById("kartPosta").querySelector(".icerik");
   icerik.innerHTML = '<div class="posta-grid">' + POSTA_KUTULARI.map(function (k, i) {
@@ -364,12 +690,7 @@ function posta() {
 
   var islerP = POSTA_KUTULARI.map(function (k, i) {
     return post("/files/list", { path: k.yol }).then(function (d) {
-      var liste = [];
-      if (Array.isArray(d)) liste = d;
-      else if (d && Array.isArray(d.entries)) liste = d.entries;
-      else if (d && Array.isArray(d.items)) liste = d.items;
-      else if (d && Array.isArray(d.files)) liste = d.files;
-      var dosyalar = liste.filter(function (e) { return !girisDizinMi(e); });
+      var dosyalar = listeAl(d).filter(function (e) { return !girisDizinMi(e); });
       var sirali = dosyalar.slice().sort(function (a, b) { return girisTarih(b) - girisTarih(a); });
       var son3 = sirali.slice(0, 3);
       var html = '<div class="ad">' + esc(k.ad) + '</div>' +
@@ -390,6 +711,139 @@ function posta() {
   });
 }
 
+/* ---------- Üretim galerisi ---------- */
+var GORSEL_UZANTI = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" };
+function galeri() {
+  var icerik = document.getElementById("kartGaleri").querySelector(".icerik");
+  icerik.innerHTML = '<div class="yukleniyor">Yükleniyor…</div>';
+  var islerP = URETIM_KLASORLERI.map(function (k) {
+    return post("/files/list", { path: k.yol }).then(function (d) {
+      var dosyalar = listeAl(d).filter(function (e) { return !girisDizinMi(e); })
+        .sort(function (a, b) { return girisTarih(b) - girisTarih(a); })
+        .slice(0, 12);
+      if (!dosyalar.length) {
+        return '<div class="bolum-baslik">' + esc(k.ad) + '</div><div class="bos" style="color:#596273;font-style:italic;font-size:12px">boş</div>';
+      }
+      var hucreler = dosyalar.map(function (e, idx) {
+        var ad = girisAdi(e);
+        var uzanti = (ad.split(".").pop() || "").toLowerCase();
+        var gorsel = !!GORSEL_UZANTI[uzanti];
+        var boyut = girisBoyut(e);
+        var buyuk = boyut != null && boyut > 5 * 1024 * 1024;
+        var onizlemeId = "gal-oniz-" + Math.random().toString(36).slice(2, 9);
+        var govde = (gorsel && !buyuk)
+          ? '<img id="' + onizlemeId + '" alt="">'
+          : '<div class="yer">' + (gorsel ? "▦" : "▤") + "</div>";
+        return { html: '<div class="oge">' + govde + '<div class="bilgi"><div class="ad">' + esc(ad) + '</div>' +
+            '<div class="alt">' + esc(boyutMetni(boyut)) + (girisTarih(e) ? " · " + esc(yasMetni(girisTarih(e))) : "") + "</div></div></div>",
+          dosya: e, klasor: k.yol, gorsel: gorsel && !buyuk, onizlemeId: onizlemeId };
+      });
+      var html = '<div class="bolum-baslik">' + esc(k.ad) + '</div><div class="galeri">' +
+        hucreler.map(function (h) { return h.html; }).join("") + "</div>";
+      hucreler.forEach(function (h) {
+        if (!h.gorsel) return;
+        post("/files/read-base64", { path: h.klasor + "\\" + girisAdi(h.dosya) }).then(function (rd) {
+          var b64 = "";
+          if (typeof rd === "string") b64 = rd;
+          else if (rd) b64 = rd.base64 || rd.content || rd.data || "";
+          var img = document.getElementById(h.onizlemeId);
+          if (img && b64) {
+            var uzanti = (girisAdi(h.dosya).split(".").pop() || "").toLowerCase();
+            img.src = "data:" + (GORSEL_UZANTI[uzanti] || "image/png") + ";base64," + b64;
+          }
+        }).catch(function () { /* önizleme alınamazsa hücre boş kalır */ });
+      });
+      return html;
+    }).catch(function (e) {
+      return '<div class="bolum-baslik">' + esc(k.ad) + '</div><div class="hata">' + esc(hataMetni(e)) + "</div>";
+    });
+  });
+  return Promise.all(islerP).then(function (bolumler) {
+    icerik.innerHTML = bolumler.join("");
+    document.getElementById("noktaGaleri").className = "dot ok";
+  });
+}
+
+/* ---------- Hızlı eylemler ---------- */
+function gorevSecimiDoldur() {
+  var sec = document.getElementById("gorevAjan");
+  if (!sec) return;
+  var onceki = sec.value;
+  var liste = AJANLAR || YEDEK_AJANLAR;
+  sec.innerHTML = liste.map(function (a) {
+    return '<option value="' + esc(a.kutu) + '">' + esc(a.ad) + " (" + esc(a.rol) + ")</option>";
+  }).join("");
+  if (onceki) sec.value = onceki;
+}
+function dosyaSlug(metin) {
+  var s = String(metin || "gorev").toLocaleLowerCase("tr-TR")
+    .replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u")
+    .replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
+  return s || "gorev";
+}
+function ikiHane(n) { return (n < 10 ? "0" : "") + n; }
+function gorevGonder() {
+  var msg = document.getElementById("gorevMsg");
+  var kutu = document.getElementById("gorevAjan").value;
+  var baslik = document.getElementById("gorevBaslik").value.trim();
+  var detay = document.getElementById("gorevDetay").value.trim();
+  msg.className = "eylem-msg";
+  if (!kutu) { msg.className = "eylem-msg hata"; msg.textContent = "Önce ajan seç."; return; }
+  if (!baslik) { msg.className = "eylem-msg hata"; msg.textContent = "İş başlığı boş olamaz."; return; }
+  var secili = (AJANLAR || YEDEK_AJANLAR).filter(function (a) { return a.kutu === kutu; })[0] || { rol: kutu };
+  var d = new Date();
+  var ad = d.getFullYear() + ikiHane(d.getMonth() + 1) + ikiHane(d.getDate()) + "-" +
+    ikiHane(d.getHours()) + ikiHane(d.getMinutes()) + "-" + dosyaSlug(baslik) + ".md";
+  var icerik =
+    "Kimden: kullanıcı (panel)\n" +
+    "Kime: " + secili.rol + "\n" +
+    "Is: " + baslik + "\n" +
+    "Dosyalar: -\n" +
+    "Detay: " + (detay || "-") + "\n" +
+    "Durum: bekliyor\n";
+  var btn = document.getElementById("gorevGonderBtn");
+  btn.disabled = true;
+  post("/files/write-text", { path: AJANLAR_YOL + "\\" + kutu + "\\gelen\\" + ad, text: icerik })
+    .then(function () {
+      msg.className = "eylem-msg ok";
+      msg.textContent = "Görev bırakıldı: " + ad + " → " + kutu + "\\gelen";
+      document.getElementById("gorevBaslik").value = "";
+      document.getElementById("gorevDetay").value = "";
+      setTimeout(yenile, 800);
+    })
+    .catch(function (e) {
+      msg.className = "eylem-msg hata";
+      msg.textContent = "Gönderilemedi: " + hataMetni(e);
+    })
+    .then(function () { btn.disabled = false; });
+}
+function kopruRestart() {
+  var msg = document.getElementById("restartMsg");
+  msg.className = "eylem-msg";
+  if (!window.confirm("Köprü yeniden başlatılsın mı? Bağlantı birkaç saniye kesilir.")) return;
+  var btn = document.getElementById("restartBtn");
+  btn.disabled = true;
+  msg.textContent = "Yeniden başlatma isteği gönderiliyor…";
+  post("/admin/restart", {})
+    .then(function () {
+      msg.className = "eylem-msg ok";
+      msg.textContent = "Yeniden başlatma kabul edildi; köprü birazdan geri gelir.";
+    })
+    .catch(function (e) {
+      /* restart sırasında bağlantı kopması beklenen bir durumdur */
+      msg.className = "eylem-msg ok";
+      msg.textContent = "İstek gönderildi (" + hataMetni(e) + ") — köprü yeniden başlıyor olabilir.";
+    })
+    .then(function () {
+      btn.disabled = false;
+      setTimeout(yenile, 4000);
+    });
+}
+document.getElementById("gorevGonderBtn").addEventListener("click", gorevGonder);
+document.getElementById("restartBtn").addEventListener("click", kopruRestart);
+gorevSecimiDoldur();
+
 /* ---------- Yenileme ---------- */
 var yenileniyor = false;
 function yenile() {
@@ -397,14 +851,15 @@ function yenile() {
   yenileniyor = true;
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), performans(), isler(), posta());
+    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), posta(), galeri());
   } else {
-    ["kartBilgisayar", "kartPerf", "kartIsler"].forEach(function (id) {
+    ["kartBilgisayar", "kartPerf", "kartIsler", "kartAjanlar", "kartGaleri"].forEach(function (id) {
       document.getElementById(id).querySelector(".icerik").innerHTML =
         '<div class="hata">Önce köprü tokenini gir.</div>';
     });
     document.getElementById("kartPosta").querySelector(".icerik").innerHTML =
       '<div class="hata">Önce köprü tokenini gir.</div>';
+    baslikRozetGuncelle(0);
   }
   Promise.all(gorevler).then(function () {
     var d = new Date();
