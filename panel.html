@@ -365,7 +365,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v9 · 1 Ara 2026 — Bu sürümde: 300 faz ilerleme kartı (ilerleme çubuğu, kaynak + yaş, 30 dk bayat işareti, koordinatör kalp atışı). Önceki: v8 — sim kartlarında tohum (seed) görünüyor.</footer>
+<footer class="surum">Panel v10 · 1 Ara 2026 — Bu sürümde: panelden açılabilen dosya sınırı 15 MB → 48 MB (videolar panelde izlenebiliyor). Önceki: v9 — 300 faz ilerleme kartı (ilerleme çubuğu, kaynak + yaş, 30 dk bayat işareti, koordinatör kalp atışı).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1059,8 +1059,8 @@ function dosyaAc(yol, ad, boyut) {
   document.getElementById("dpAd").textContent = ad;
   p.hidden = false;
   govde.innerHTML = '<div class="dp-yukleniyor">Yükleniyor…</div>';
-  if (boyut && boyut > 15 * 1024 * 1024) {
-    govde.innerHTML = '<div class="dp-yukleniyor">Dosya çok büyük (15 MB üstü), panelden açılamıyor.</div>';
+  if (boyut && boyut > 48 * 1024 * 1024) {
+    govde.innerHTML = '<div class="dp-yukleniyor">Dosya çok büyük (48 MB üstü), panelden açılamıyor.</div>';
     return;
   }
   post("/files/read-base64", { path: yol }).then(function (rd) {
