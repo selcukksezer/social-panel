@@ -356,7 +356,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v7 · 1 Ara 2026 — Bu sürümde: simler panelde ekrana sığacak şekilde ölçekleniyor; tater2'nin telefonda siyah görünmesi düzeltildi. Önceki: v6 — sürüm notu altbilgide.</footer>
+<footer class="surum">Panel v8 · 1 Ara 2026 — Bu sürümde: sim kartlarında tohum (seed) görünüyor; sürüm gelince o da yazılacak. Önceki: v7 — simler panelde ekrana sığacak şekilde ölçekleniyor.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -912,9 +912,27 @@ function galeri() {
       return { klasor: k, dosyalar: [], hata: hataMetni(e) };
     });
   });
-  return Promise.all(islerP).then(function (sonuclar) {
+  /* Sim tohum/sürüm bilgisi (B8): /panel/production simMeta verir; uç yoksa boş kalır. */
+  var metaP = post("/panel/production", {}).then(function (d) {
+    var harita = {};
+    var alanlar = (d && d.areas) || [];
+    alanlar.forEach(function (a) {
+      (a.files || []).forEach(function (f) {
+        var m = f.simMeta || {};
+        if (f.kind === "sim" && (m.seed || m.version)) harita[f.name] = { tohum: m.seed || "", surum: m.version || "" };
+      });
+    });
+    return harita;
+  }).catch(function () { return {}; });
+  return Promise.all(islerP.concat([metaP])).then(function (hepsi) {
+    var sonuclar = hepsi.slice(0, islerP.length);
+    var simMeta = hepsi[hepsi.length - 1] || {};
     var imza = JSON.stringify(sonuclar.map(function (s) {
-      return [s.klasor.yol, s.hata, s.dosyalar.map(function (e) { return girisAdi(e) + "|" + girisBoyut(e) + "|" + girisTarih(e); })];
+      return [s.klasor.yol, s.hata, s.dosyalar.map(function (e) {
+        var ad = girisAdi(e);
+        var m = simMeta[ad];
+        return ad + "|" + girisBoyut(e) + "|" + girisTarih(e) + "|" + (m ? (m.tohum + "/" + m.surum) : "");
+      })];
     }));
     if (galeri._imza === imza) {
       document.getElementById("noktaGaleri").className = "dot ok";
@@ -941,8 +959,13 @@ function galeri() {
         } else {
           govde = '<div class="yer">' + (gorsel ? "▦" : "▤") + "</div>";
         }
+        var simBilgi = "";
+        if (uzanti === "html" && simMeta[ad]) {
+          if (simMeta[ad].surum) simBilgi += " · v" + esc(simMeta[ad].surum);
+          if (simMeta[ad].tohum) simBilgi += " · tohum: " + esc(simMeta[ad].tohum);
+        }
         return '<div class="oge" data-yol="' + esc(s.klasor.yol + "\\" + ad) + '" data-ad="' + esc(ad) + '" data-boyut="' + (boyut == null ? "" : boyut) + '">' + govde + '<div class="bilgi"><div class="ad">' + esc(ad) + '</div>' +
-          '<div class="alt">' + esc(boyutMetni(boyut)) + (girisTarih(e) ? " · " + esc(yasMetni(girisTarih(e))) : "") + "</div></div></div>";
+          '<div class="alt">' + esc(boyutMetni(boyut)) + (girisTarih(e) ? " · " + esc(yasMetni(girisTarih(e))) : "") + simBilgi + "</div></div></div>";
       });
       return '<div class="bolum-baslik">' + esc(s.klasor.ad) + '</div><div class="galeri">' + hucreler.join("") + "</div>";
     }).join("");
