@@ -422,7 +422,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v17 · 1 Ara 2026 — Bu sürümde: Ajanlar sekmesinde GKK Faz 2 sahne akışı belgesi kartı (B15: güncelleme/durum/özet + belgenin tamamını göster). Önceki: v16 — Faz kartında bayatlık nedeni satırı.</footer>
+<footer class="surum">Panel v18 · 1 Ara 2026 — Bu sürümde: İşler kartında hatalı iş rozeti penceresi "son 1 saat" yerine "bugün" (Hisar P7 2. tur önerisi: son 1 saat boş gösteriyordu). Önceki: v17 — Ajanlar sekmesinde GKK Faz 2 sahne akışı belgesi kartı.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -810,14 +810,15 @@ function isler() {
     if (Array.isArray(d)) liste = d;
     else if (d && Array.isArray(d.jobs)) liste = d.jobs;
     else if (d && Array.isArray(d.items)) liste = d.items;
-    /* B21: son 1 saatte hatalı iş rozeti (exitCode 1 olanlar) */
-    var birSaatOnce = Date.now() - 3600000;
+    /* B21: bugün hatalı iş rozeti (exitCode 1 olanlar; Hisar P7 2. tur: son 1 saat penceresi boş gösteriyor, pencere bugün olsun) */
+    var gunBaslangici = new Date(); gunBaslangici.setHours(0, 0, 0, 0);
+    var gunBas = gunBaslangici.getTime();
     var hataliSonSaat = liste.filter(function (j) {
       var t = j.startedAt ? Date.parse(j.startedAt) : NaN;
-      return j.exitCode === 1 && !isNaN(t) && t >= birSaatOnce;
+      return j.exitCode === 1 && !isNaN(t) && t >= gunBas;
     }).length;
     var html = '<div class="kv"><span class="k">Toplam iş</span><span class="v"><span class="big">' + liste.length + "</span></span></div>" +
-      '<div class="kv"><span class="k">Son 1 saatte hatalı iş</span><span class="v">' +
+      '<div class="kv"><span class="k">Bugün hatalı iş</span><span class="v">' +
       (hataliSonSaat > 0
         ? '<span class="rozet kirmizi">' + hataliSonSaat + " hatalı</span>"
         : '<span class="rozet gri">yok</span>') +
