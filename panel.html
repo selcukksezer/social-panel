@@ -134,6 +134,10 @@
   .rozet.sari { background: #a16207; }
   .rozet.kirmizi { background: #b91c1c; }
   .rozet.gri { background: #374151; }
+  .faz-cubuk { height: 14px; background: #1c2230; border: 1px solid #262c3a; border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
+  .faz-cubuk .dolgu { height: 100%; background: #2563eb; border-radius: 999px; }
+  .faz-satir { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; color: #aab2c0; }
+  .faz-buyuk { font-size: 20px; font-weight: 700; color: #fff; }
   #baslikRozet { margin-left: 4px; display: none; }
   .ajan-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
   .ajan {
@@ -312,6 +316,11 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card wide" id="kartFaz">
+    <h2><span class="dot" id="noktaFaz"></span>300 Faz İlerlemesi</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card" id="kartEylem">
     <h2><span class="dot ok"></span>Hızlı Eylemler</h2>
     <div class="icerik">
@@ -356,7 +365,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v8 · 1 Ara 2026 — Bu sürümde: sim kartlarında tohum (seed) görünüyor; sürüm gelince o da yazılacak. Önceki: v7 — simler panelde ekrana sığacak şekilde ölçekleniyor.</footer>
+<footer class="surum">Panel v9 · 1 Ara 2026 — Bu sürümde: 300 faz ilerleme kartı (ilerleme çubuğu, kaynak + yaş, 30 dk bayat işareti, koordinatör kalp atışı). Önceki: v8 — sim kartlarında tohum (seed) görünüyor.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -872,6 +881,44 @@ function ajanlar() {
       document.getElementById("noktaAjanlar").className = "dot ok";
     });
   }).catch(function (e) { kartHata("kartAjanlar", "noktaAjanlar", e); });
+}
+
+/* ---------- 300 faz ilerlemesi (B5 + Hisar #18 + B14) ---------- */
+function fazlar() {
+  return post("/panel/summary", {}).then(function (d) {
+    d = d || {};
+    var f = d.phaseProgress || null;
+    var nokta = document.getElementById("noktaFaz");
+    if (!f || f.done == null || f.total == null) {
+      icerikKur("kartFaz", '<div class="sub">Faz ilerleme verisi henüz yok — köprüye gerçek veri akışı bekleniyor.</div>');
+      nokta.className = "dot warn";
+      return;
+    }
+    var yuzde = (typeof f.percent === "number") ? f.percent : (f.total ? Math.round(f.done / f.total * 1000) / 10 : 0);
+    var yasDk = (typeof f.ageMinutes === "number") ? f.ageMinutes : null;
+    var bayat = yasDk != null && yasDk > 30;
+    var bot = null;
+    (d.agents || []).forEach(function (a) { if (a && a.role === "bot") bot = a; });
+    var kalp = bot && bot.statusReport ? bot.statusReport.updatedAt : null;
+    var kalpYas = bot && bot.statusReport && typeof bot.statusReport.ageMinutes === "number" ? bot.statusReport.ageMinutes : null;
+    var kalpBayat = bot && bot.statusReport ? (bot.statusReport.stale === true || (kalpYas != null && kalpYas > 60)) : true;
+    var html = '<div class="faz-satir"><span class="faz-buyuk">' + esc(f.done) + " / " + esc(f.total) + "</span>" +
+      "<span>% " + (Math.round(yuzde * 10) / 10).toLocaleString("tr-TR") + "</span>" +
+      (f.currentPhase ? "<span>şu an: <b>" + esc(f.currentPhase) + "</b></span>" : "") +
+      "</div>" +
+      '<div class="faz-cubuk"><div class="dolgu" style="width:' + Math.min(100, Math.max(0, yuzde)) + '%"></div></div>' +
+      '<div class="faz-satir">' +
+      "<span>kaynak: " + esc(f.source || "dosya") + "</span>" +
+      "<span>yaş: " + (yasDk == null ? "—" : (yasDk < 1 ? "1 dk altı" : Math.round(yasDk) + " dk")) + "</span>" +
+      (bayat ? '<span class="rozet sari">bayat — 30 dk geçti</span>' : "") +
+      (f.note ? "<span>" + esc(f.note) + "</span>" : "") +
+      "</div>" +
+      '<div class="faz-satir"><span>koordinatör kalp atışı: ' + esc(kalp ? yasMetni(Date.parse(kalp)) : "rapor yok") + "</span>" +
+      (kalpBayat ? '<span class="rozet sari">koordinatör sessiz</span>' : "") +
+      "</div>";
+    icerikKur("kartFaz", html);
+    nokta.className = bayat ? "dot warn" : "dot ok";
+  }).catch(function (e) { kartHata("kartFaz", "noktaFaz", e); });
 }
 
 /* ---------- Posta kutuları ---------- */
@@ -1470,11 +1517,12 @@ function yenile() {
   yenileniyor = true;
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), posta(), mesajlar(), galeri());
+    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), posta(), mesajlar(), galeri());
   } else {
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartAjanlar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
+    icerikKur("kartFaz", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartPosta", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartMesaj", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartGaleri", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
