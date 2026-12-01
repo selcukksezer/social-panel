@@ -93,6 +93,12 @@
     padding: 18px 20px; min-height: 120px;
   }
   .card.wide { grid-column: 1 / -1; }
+  /* --- Sekmeler --- */
+  .sekmeler { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .sekmeler button { background: #1f242f; color: #cbd5e1; border: 1px solid #2b3242; border-radius: 999px; padding: 8px 18px; box-shadow: none; }
+  .sekmeler button:hover { background: #262d3d; }
+  .sekmeler button.aktif { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .sekme-sayfa[hidden] { display: none; }
   .card h2 {
     font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px;
     color: #9aa3b2; margin-bottom: 13px; display: flex; align-items: center; gap: 8px;
@@ -295,7 +301,14 @@
   <div class="not">Token yalnızca bu tarayıcının localStorage alanında saklanır; sayfaya gömülü değildir ve kimseyle paylaşılmaz.</div>
 </section>
 
-<div class="grid">
+<nav class="sekmeler" id="sekmeler">
+  <button type="button" data-sekme="genel" class="aktif">Genel</button>
+  <button type="button" data-sekme="ajanlar">Ajanlar</button>
+  <button type="button" data-sekme="uretim">Üretim</button>
+  <button type="button" data-sekme="mesajlar">Mesajlar</button>
+</nav>
+
+<div class="grid sekme-sayfa" data-sayfa="genel">
   <div class="card" id="kartBilgisayar">
     <h2><span class="dot" id="noktaBilgisayar"></span>Bilgisayar</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
@@ -311,6 +324,9 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+</div>
+
+<div class="grid sekme-sayfa" data-sayfa="ajanlar" hidden>
   <div class="card wide" id="kartAjanlar">
     <h2><span class="dot" id="noktaAjanlar"></span>Ajanlar</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
@@ -354,18 +370,24 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+</div>
+
+<div class="grid sekme-sayfa" data-sayfa="mesajlar" hidden>
   <div class="card wide" id="kartMesaj">
     <h2><span class="dot" id="noktaMesaj"></span>Sohbet ve Mesajlar</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+</div>
+
+<div class="grid sekme-sayfa" data-sayfa="uretim" hidden>
   <div class="card wide" id="kartGaleri">
     <h2><span class="dot" id="noktaGaleri"></span>Üretim Galerisi</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 </div>
 
-<footer class="surum">Panel v11 · 1 Ara 2026 — Bu sürümde: arka plan işleri kartında son 1 saatte hatalı iş rozeti (B21). Önceki: v10 — panelden açılabilen dosya sınırı 15 MB → 48 MB (videolar panelde izlenebiliyor).</footer>
+<footer class="surum">Panel v12 · 1 Ara 2026 — Bu sürümde: panel sekmeli düzene geçti (Genel / Ajanlar / Üretim / Mesajlar); son açık sekme hatırlanıyor. Önceki: v11 — arka plan işleri kartında son 1 saatte hatalı iş rozeti.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1115,6 +1137,24 @@ document.getElementById("kartGaleri").querySelector(".icerik").addEventListener(
   dosyaAc(oge.getAttribute("data-yol"), oge.getAttribute("data-ad") || "", boyut ? Number(boyut) : null);
 });
 document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
+
+/* ---------- Sekmeler ---------- */
+function sekmeGoster(ad) {
+  var sayfalar = document.querySelectorAll(".sekme-sayfa");
+  for (var i = 0; i < sayfalar.length; i++) sayfalar[i].hidden = sayfalar[i].getAttribute("data-sayfa") !== ad;
+  var btns = document.querySelectorAll("#sekmeler button");
+  for (var j = 0; j < btns.length; j++) btns[j].classList.toggle("aktif", btns[j].getAttribute("data-sekme") === ad);
+  try { localStorage.setItem("panelSekme", ad); } catch (e) {}
+}
+document.getElementById("sekmeler").addEventListener("click", function (ev) {
+  var b = ev.target.closest ? ev.target.closest("button[data-sekme]") : null;
+  if (b) sekmeGoster(b.getAttribute("data-sekme"));
+});
+(function () {
+  var kayitli = null;
+  try { kayitli = localStorage.getItem("panelSekme"); } catch (e) {}
+  if (kayitli && document.querySelector('.sekme-sayfa[data-sayfa="' + kayitli + '"]')) sekmeGoster(kayitli);
+})();
 
 /* ---------- Sohbet ve Mesajlar (sohbet görünümü) ---------- */
 var SOHBET = {
