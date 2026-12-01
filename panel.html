@@ -365,7 +365,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v10 · 1 Ara 2026 — Bu sürümde: panelden açılabilen dosya sınırı 15 MB → 48 MB (videolar panelde izlenebiliyor). Önceki: v9 — 300 faz ilerleme kartı (ilerleme çubuğu, kaynak + yaş, 30 dk bayat işareti, koordinatör kalp atışı).</footer>
+<footer class="surum">Panel v11 · 1 Ara 2026 — Bu sürümde: arka plan işleri kartında son 1 saatte hatalı iş rozeti (B21). Önceki: v10 — panelden açılabilen dosya sınırı 15 MB → 48 MB (videolar panelde izlenebiliyor).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -753,7 +753,18 @@ function isler() {
     if (Array.isArray(d)) liste = d;
     else if (d && Array.isArray(d.jobs)) liste = d.jobs;
     else if (d && Array.isArray(d.items)) liste = d.items;
-    var html = '<div class="kv"><span class="k">Toplam iş</span><span class="v"><span class="big">' + liste.length + "</span></span></div>";
+    /* B21: son 1 saatte hatalı iş rozeti (exitCode 1 olanlar) */
+    var birSaatOnce = Date.now() - 3600000;
+    var hataliSonSaat = liste.filter(function (j) {
+      var t = j.startedAt ? Date.parse(j.startedAt) : NaN;
+      return j.exitCode === 1 && !isNaN(t) && t >= birSaatOnce;
+    }).length;
+    var html = '<div class="kv"><span class="k">Toplam iş</span><span class="v"><span class="big">' + liste.length + "</span></span></div>" +
+      '<div class="kv"><span class="k">Son 1 saatte hatalı iş</span><span class="v">' +
+      (hataliSonSaat > 0
+        ? '<span class="rozet kirmizi">' + hataliSonSaat + " hatalı</span>"
+        : '<span class="rozet gri">yok</span>') +
+      "</span></div>";
     var son = liste.slice(-6).reverse();
     if (son.length) {
       html += son.map(function (is, idx) {
