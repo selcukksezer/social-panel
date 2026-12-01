@@ -346,6 +346,11 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card" id="kartKota">
+    <h2><span class="dot" id="noktaKota"></span>PC Kullanım Kotası (günlük 5 saat)</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card" id="kartPerf">
     <h2><span class="dot" id="noktaPerf"></span>Performans (Muse süreci)</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
@@ -439,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v20 · 1 Ara 2026 — Prototipler kartı eklendi: Üretim sekmesinde sim (HTML) dosyaları ad/boyut/tarih/tohum ile listelenir, tıklayınca açılır, İndir düğmesi var (100 madde A1–A3). Önceki: v19 — Ajanlar sekmesinde LGS özet kartı kanıtı kartı (B17).</footer>
+<footer class="surum">Panel v21 · 1 Ara 2026 — Anasayfaya PC Kullanım Kotası kartı: ajan başına günlük 5 saat kota, % doluluk + iş listesi (ajanlar\kullanim kaydı). Prototip görüntüleyici iOS düzeltmesi: simler artık srcdoc ile gömülüyor (telefonda dosya simgesi sorunu). Önceki: v20 — Prototipler kartı (100 madde A1–A3).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -661,6 +666,53 @@ function bilgisayar() {
     icerikKur("kartBilgisayar", html);
     document.getElementById("noktaBilgisayar").className = "dot ok";
   }).catch(function (e) { kartHata("kartBilgisayar", "noktaBilgisayar", e); });
+}
+
+/* ---------- PC kullanım kotası: ajanlar\kullanim\YYYY-MM-DD.jsonl ---------- */
+var KOTA_DK = 300;
+function kota() {
+  var bugun = new Date();
+  var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+  var gun = bugun.getFullYear() + "-" + pad(bugun.getMonth() + 1) + "-" + pad(bugun.getDate());
+  var yol = "F:\\Muse\\ajanlar\\kullanim\\" + gun + ".jsonl";
+  return post("/files/read-text", { path: yol }).then(function (rd) {
+    var txt = "";
+    if (typeof rd === "string") txt = rd;
+    else if (rd) txt = rd.text || rd.content || "";
+    var eslesme = { bot: "lülülü", lululu: "lülülü", "lülülü": "lülülü", mimar: "videocu", videocu: "videocu", oyun: "videocu", hisar: "gkk", gkk: "gkk" };
+    var sira = ["lülülü", "videocu", "gkk"];
+    var veri = {};
+    sira.forEach(function (a) { veri[a] = { dk: 0, adet: 0, isler: [] }; });
+    (txt || "").split("\n").forEach(function (satir) {
+      satir = satir.trim();
+      if (!satir) return;
+      var k = null;
+      try { k = JSON.parse(satir); } catch (e) { return; }
+      if (!k || !k.basla || !k.bitis) return;
+      var ad = eslesme[String(k.ajan || "").toLowerCase()] || String(k.ajan || "?");
+      if (!veri[ad]) { veri[ad] = { dk: 0, adet: 0, isler: [] }; sira.push(ad); }
+      var dk = (new Date(k.bitis) - new Date(k.basla)) / 60000;
+      if (!(dk > 0)) dk = 0;
+      veri[ad].dk += dk;
+      veri[ad].adet += 1;
+      if (k.is) veri[ad].isler.push(String(k.is));
+    });
+    var html = sira.map(function (ad) {
+      var v = veri[ad];
+      var dkT = Math.round(v.dk);
+      var yuzde = Math.min(100, Math.round(100 * v.dk / KOTA_DK));
+      var sure = dkT >= 60 ? Math.floor(dkT / 60) + " sa " + (dkT % 60) + " dk" : dkT + " dk";
+      var isMetin = v.isler.length ? esc(v.isler.join(" · ")) : "kayıt yok";
+      return '<div class="kv"><span class="k">' + esc(ad) + '</span><span class="v"><b>%' + yuzde + "</b> · " + sure + " · " + v.adet + " iş</span></div>" +
+        '<div style="background:#2b3242;border-radius:6px;height:10px;overflow:hidden;margin:2px 0 4px"><div style="height:10px;width:' + yuzde + '%;background:' + (yuzde >= 100 ? "#22c55e" : "#2563eb") + '"></div></div>' +
+        '<div class="sub" style="margin-bottom:10px">' + isMetin + "</div>";
+    }).join("");
+    icerikKur("kartKota", html);
+    document.getElementById("noktaKota").className = "dot ok";
+  }).catch(function () {
+    icerikKur("kartKota", '<div class="bos-metin">Bugün henüz kullanım kaydı yok.</div>');
+    document.getElementById("noktaKota").className = "dot warn";
+  });
 }
 
 /* ---------- Performans + geçmiş grafikleri ---------- */
@@ -1294,7 +1346,13 @@ function dosyaAc(yol, ad, boyut) {
     var blob = new Blob([bytes], { type: mime });
     _dpUrl = URL.createObjectURL(blob);
     if (uzanti === "html" || uzanti === "htm") {
-      govde.innerHTML = '<div class="dp-simwrap" id="dpSimwrap"><iframe sandbox="allow-scripts allow-modals allow-popups" src="' + _dpUrl + '"></iframe></div>';
+      /* iOS uygulama içi tarayıcı blob adresini dosya simgesi olarak açıyor; srcdoc ile gömülür. */
+      var metin = new TextDecoder("utf-8").decode(bytes);
+      govde.innerHTML = '<div class="dp-simwrap" id="dpSimwrap"></div>';
+      var ifr = document.createElement("iframe");
+      ifr.setAttribute("sandbox", "allow-scripts allow-modals allow-popups");
+      ifr.srcdoc = metin;
+      document.getElementById("dpSimwrap").appendChild(ifr);
       requestAnimationFrame(dpOlcekle);
       setTimeout(dpOlcekle, 150);
     } else if (uzanti === "pdf" || mime === "text/plain") {
@@ -1859,7 +1917,7 @@ function yenile() {
   yenileniyor = true;
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri(), prototipler());
+    gorevler.push(bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri(), prototipler());
   } else {
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
