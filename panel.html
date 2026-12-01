@@ -131,6 +131,12 @@
     font-family: Consolas, monospace; font-size: 11.5px; color: #aab2c0;
     white-space: pre-wrap; word-break: break-word; max-height: 90px; overflow: hidden;
   }
+  pre.belge-metin {
+    font-family: Consolas, monospace; font-size: 12px; color: #c8cfdb;
+    white-space: pre-wrap; word-break: break-word;
+    background: #12151c; border: 1px solid #262c3a; border-radius: 8px;
+    padding: 10px 12px; margin-top: 10px; max-height: 420px; overflow: auto;
+  }
   /* --- Rozetler ve ajan kartları --- */
   .rozet {
     display: inline-block; min-width: 20px; text-align: center;
@@ -356,6 +362,11 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card wide" id="kartFaz2">
+    <h2><span class="dot" id="noktaFaz2"></span>GKK Faz 2 — Sahne Akışı</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card" id="kartEylem">
     <h2><span class="dot ok"></span>Hızlı Eylemler</h2>
     <div class="icerik">
@@ -411,7 +422,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v16 · 1 Ara 2026 — Bu sürümde: Faz kartında bayatlık nedeni satırı (B27: dosya bayatsa koordinatör çalışıyor mu / sessiz mi, tek satırda). Önceki: v15 — Mesajlar sekmesinde sohbet özeti şeridi.</footer>
+<footer class="surum">Panel v17 · 1 Ara 2026 — Bu sürümde: Ajanlar sekmesinde GKK Faz 2 sahne akışı belgesi kartı (B15: güncelleme/durum/özet + belgenin tamamını göster). Önceki: v16 — Faz kartında bayatlık nedeni satırı.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -978,6 +989,46 @@ function fazlar() {
     nokta.className = bayat ? "dot warn" : "dot ok";
   }).catch(function (e) { kartHata("kartFaz", "noktaFaz", e); });
 }
+
+/* ---------- GKK Faz 2 sahne akışı belgesi (B15: yalnız gösterim) ---------- */
+var FAZ2_YOL = "F:\\Muse\\ortak_alan\\20261201-gkk-faz2-sahne-akisi-ve-eksik-asetler.md";
+var _faz2Acik = false;
+function faz2() {
+  return post("/files/read-text", { path: FAZ2_YOL }).then(function (d) {
+    var metin = metinAl(d);
+    var nokta = document.getElementById("noktaFaz2");
+    if (!metin) {
+      icerikKur("kartFaz2", '<div class="sub">Faz 2 belgesi okunamadı — dosya bulunamadı veya boş.</div>');
+      nokta.className = "dot warn";
+      return;
+    }
+    var satirlar = metin.split("\n");
+    function satirBul(bas) {
+      for (var i = 0; i < satirlar.length; i++) {
+        if (satirlar[i].indexOf(bas) === 0) return satirlar[i].slice(bas.length).trim();
+      }
+      return "";
+    }
+    var tarih = satirBul("- Tarih:");
+    var durum = satirBul("- Durum:");
+    var ozet = satirBul("- Güncelleme özeti");
+    var html = "";
+    if (tarih) html += '<div class="kv"><span class="k">Güncelleme</span><span class="v">' + esc(tarih) + "</span></div>";
+    if (durum) html += '<div class="kv"><span class="k">Durum</span><span class="v">' + esc(durum) + "</span></div>";
+    if (ozet) html += '<div class="sub">' + esc(ozet) + "</div>";
+    html += '<div class="sub">Boyut: ' + esc(boyutMetni(d && d.size)) + " · " + esc(FAZ2_YOL.split("\\").pop()) + "</div>";
+    html += '<button type="button" style="margin-top:10px" data-faz2-ac>' + (_faz2Acik ? "Belgeyi gizle" : "Belgenin tamamını göster") + "</button>";
+    if (_faz2Acik) html += '<pre class="belge-metin">' + esc(metin) + "</pre>";
+    icerikKur("kartFaz2", html);
+    nokta.className = "dot ok";
+  }).catch(function (e) { kartHata("kartFaz2", "noktaFaz2", e); });
+}
+document.getElementById("kartFaz2").querySelector(".icerik").addEventListener("click", function (ev) {
+  var b = ev.target.closest ? ev.target.closest("[data-faz2-ac]") : null;
+  if (!b) return;
+  _faz2Acik = !_faz2Acik;
+  faz2();
+});
 
 /* ---------- PC kilidi (B22: /panel/summary'deki pcLock, yalnız gösterim) ---------- */
 function kilit() {
@@ -1679,12 +1730,13 @@ function yenile() {
   yenileniyor = true;
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), kilit(), posta(), mesajlar(), galeri());
+    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), kilit(), posta(), mesajlar(), galeri());
   } else {
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartAjanlar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartFaz", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
+    icerikKur("kartFaz2", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartKilit", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartPosta", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartMesaj", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
