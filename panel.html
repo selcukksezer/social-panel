@@ -367,6 +367,11 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card wide" id="kartLgs">
+    <h2><span class="dot" id="noktaLgs"></span>LGS Özet Kartı Kanıtı — Matematik 1. Ünite</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card" id="kartEylem">
     <h2><span class="dot ok"></span>Hızlı Eylemler</h2>
     <div class="icerik">
@@ -422,7 +427,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v18 · 1 Ara 2026 — Bu sürümde: İşler kartında hatalı iş rozeti penceresi "son 1 saat" yerine "bugün" (Hisar P7 2. tur önerisi: son 1 saat boş gösteriyordu). Önceki: v17 — Ajanlar sekmesinde GKK Faz 2 sahne akışı belgesi kartı.</footer>
+<footer class="surum">Panel v19 · 1 Ara 2026 — Bu sürümde: Ajanlar sekmesinde LGS özet kartı kanıtı kartı (Matematik 1. Ünite, 2 kart; B17). Önceki: v18 — İşler kartında hatalı iş rozeti penceresi "son 1 saat" yerine "bugün".</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1029,6 +1034,53 @@ document.getElementById("kartFaz2").querySelector(".icerik").addEventListener("c
   if (!b) return;
   _faz2Acik = !_faz2Acik;
   faz2();
+});
+
+/* ---------- LGS özet kartı kanıtı (B17: yalnız gösterim) ---------- */
+var LGS_YOL = "F:\\Muse\\ortak_alan\\20261201-gkk-lgs-ozet-karti-kanit-mat-1-unite.md";
+var _lgsAcik = false;
+function lgs() {
+  return post("/files/read-text", { path: LGS_YOL }).then(function (d) {
+    var metin = metinAl(d);
+    var nokta = document.getElementById("noktaLgs");
+    if (!metin) {
+      icerikKur("kartLgs", '<div class="sub">LGS kanıt belgesi okunamadı — dosya bulunamadı veya boş.</div>');
+      nokta.className = "dot warn";
+      return;
+    }
+    var satirlar = metin.split("\n");
+    function satirBul(bas) {
+      for (var i = 0; i < satirlar.length; i++) {
+        if (satirlar[i].indexOf(bas) === 0) return satirlar[i].slice(bas.length).trim();
+      }
+      return "";
+    }
+    var kartSayisi = 0;
+    for (var i = 0; i < satirlar.length; i++) {
+      if (satirlar[i].indexOf("## Kart ") === 0) kartSayisi++;
+    }
+    var durum = satirBul("Durum:");
+    var tarih = satirBul("Tarih:");
+    var hazirlayan = satirBul("Hazırlayan:");
+    var kapsam = satirBul("Kapsam:");
+    var html = "";
+    if (durum) html += '<div class="kv"><span class="k">Durum</span><span class="v">' + esc(durum) + "</span></div>";
+    if (tarih) html += '<div class="kv"><span class="k">Tarih</span><span class="v">' + esc(tarih) + "</span></div>";
+    if (hazirlayan) html += '<div class="kv"><span class="k">Hazırlayan</span><span class="v">' + esc(hazirlayan) + "</span></div>";
+    if (kartSayisi) html += '<div class="sub">Kartlar: ' + kartSayisi + ' (Çarpanlar ve Katlar, Üslü İfadeler) — her kart tanım + 3 kilit nokta + 1 örnek soru ve çözümü.</div>';
+    if (kapsam) html += '<div class="sub">' + esc(kapsam) + "</div>";
+    html += '<div class="sub">Boyut: ' + esc(boyutMetni(d && d.size)) + " · " + esc(LGS_YOL.split("\\").pop()) + "</div>";
+    html += '<button type="button" style="margin-top:10px" data-lgs-ac>' + (_lgsAcik ? "Belgeyi gizle" : "Belgenin tamamını göster") + "</button>";
+    if (_lgsAcik) html += '<pre class="belge-metin">' + esc(metin) + "</pre>";
+    icerikKur("kartLgs", html);
+    nokta.className = "dot ok";
+  }).catch(function (e) { kartHata("kartLgs", "noktaLgs", e); });
+}
+document.getElementById("kartLgs").querySelector(".icerik").addEventListener("click", function (ev) {
+  var b = ev.target.closest ? ev.target.closest("[data-lgs-ac]") : null;
+  if (!b) return;
+  _lgsAcik = !_lgsAcik;
+  lgs();
 });
 
 /* ---------- PC kilidi (B22: /panel/summary'deki pcLock, yalnız gösterim) ---------- */
@@ -1731,13 +1783,14 @@ function yenile() {
   yenileniyor = true;
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), kilit(), posta(), mesajlar(), galeri());
+    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri());
   } else {
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartAjanlar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartFaz", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartFaz2", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
+    icerikKur("kartLgs", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartKilit", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartPosta", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartMesaj", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
