@@ -187,6 +187,8 @@
   .dp-baslik button { background: #232833; color: #e8ebf0; border: 1px solid #333a48; border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
   .dp-govde { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; }
   .dp-govde iframe { width: 100%; height: 100%; border: 0; background: #0b0d11; }
+  .dp-govde .dp-simwrap { position: relative; flex: none; overflow: hidden; }
+  .dp-govde .dp-simwrap iframe { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; background: #000; }
   .dp-govde img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .dp-govde audio { width: 90%; }
   .dp-govde video { max-width: 100%; max-height: 100%; }
@@ -354,7 +356,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v6 · 1 Ara 2026 — Bu sürümde: panelin altında sürüm notu görünür; her yayında ne değişti, dosyaları açmadan buradan okunur. Önceki: v5 — üretim galerisi tıklanabilir oldu.</footer>
+<footer class="surum">Panel v7 · 1 Ara 2026 — Bu sürümde: simler panelde ekrana sığacak şekilde ölçekleniyor; tater2'nin telefonda siyah görünmesi düzeltildi. Önceki: v6 — sürüm notu altbilgide.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -967,6 +969,20 @@ function dosyaKapat() {
   document.getElementById("dpGovde").innerHTML = "";
   if (_dpUrl) { URL.revokeObjectURL(_dpUrl); _dpUrl = null; }
 }
+/* Simler sabit 1080x1920 tasarlanir; panelde ekrana sigacak sekilde olcekle. */
+function dpOlcekle() {
+  var w = document.getElementById("dpSimwrap");
+  if (!w) return;
+  var g = document.getElementById("dpGovde");
+  var s = Math.min(g.clientWidth / 1080, g.clientHeight / 1920);
+  if (!(s > 0)) s = 1;
+  w.style.width = Math.floor(1080 * s) + "px";
+  w.style.height = Math.floor(1920 * s) + "px";
+  var f = w.querySelector("iframe");
+  if (f) f.style.transform = "scale(" + s + ")";
+}
+window.addEventListener("resize", dpOlcekle);
+window.addEventListener("orientationchange", function () { setTimeout(dpOlcekle, 80); });
 function dosyaAc(yol, ad, boyut) {
   var p = document.getElementById("dosyaPencere");
   var govde = document.getElementById("dpGovde");
@@ -989,7 +1005,11 @@ function dosyaAc(yol, ad, boyut) {
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     var blob = new Blob([bytes], { type: mime });
     _dpUrl = URL.createObjectURL(blob);
-    if (uzanti === "html" || uzanti === "htm" || uzanti === "pdf" || mime === "text/plain") {
+    if (uzanti === "html" || uzanti === "htm") {
+      govde.innerHTML = '<div class="dp-simwrap" id="dpSimwrap"><iframe sandbox="allow-scripts allow-modals allow-popups" src="' + _dpUrl + '"></iframe></div>';
+      requestAnimationFrame(dpOlcekle);
+      setTimeout(dpOlcekle, 150);
+    } else if (uzanti === "pdf" || mime === "text/plain") {
       govde.innerHTML = '<iframe sandbox="allow-scripts allow-modals allow-popups" src="' + _dpUrl + '"></iframe>';
     } else if (mime.indexOf("image/") === 0) {
       govde.innerHTML = '<img alt="" src="' + _dpUrl + '">';
