@@ -411,7 +411,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v15 · 1 Ara 2026 — Bu sürümde: Mesajlar sekmesinde sohbet özeti şeridi (B23: 3 konu + son ekleme + yaş, satıra tıklayınca konu açılır). Önceki: v14 — galeri dosya açmada 45 sn zaman aşımı + "Tekrar dene" düğmesi.</footer>
+<footer class="surum">Panel v16 · 1 Ara 2026 — Bu sürümde: Faz kartında bayatlık nedeni satırı (B27: dosya bayatsa koordinatör çalışıyor mu / sessiz mi, tek satırda). Önceki: v15 — Mesajlar sekmesinde sohbet özeti şeridi.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -972,7 +972,8 @@ function fazlar() {
       "</div>" +
       '<div class="faz-satir"><span>koordinatör kalp atışı: ' + esc(kalp ? yasMetni(Date.parse(kalp)) : "rapor yok") + "</span>" +
       (kalpBayat ? '<span class="rozet sari">koordinatör sessiz</span>' : "") +
-      "</div>";
+      "</div>" +
+      (bayat ? '<div class="sub">Neden bayat: ' + esc(kalpBayat ? "koordinatör de sessiz — ilerleme ölçülmüyor olabilir." : "koordinatör çalışıyor ama ilerleme dosyası yenilenmemiş — akış kopuk görünüyor.") + "</div>" : "");
     icerikKur("kartFaz", html);
     nokta.className = bayat ? "dot warn" : "dot ok";
   }).catch(function (e) { kartHata("kartFaz", "noktaFaz", e); });
