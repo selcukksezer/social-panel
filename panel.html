@@ -196,6 +196,13 @@
   .galeri .oge .bilgi .alt { color: #7c8594; margin-top: 2px; }
   .galeri .oge { cursor: pointer; }
   .galeri .oge:active { transform: scale(.98); }
+  .proto-liste { display: flex; flex-direction: column; gap: 8px; }
+  .proto-satir { display: flex; align-items: center; gap: 10px; background: #11141a; border: 1px solid #262c3a; border-radius: 10px; padding: 9px 11px; cursor: pointer; }
+  .proto-satir:active { transform: scale(.99); }
+  .proto-bilgi { flex: 1; min-width: 0; }
+  .proto-bilgi .ad { font-family: Consolas, monospace; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proto-bilgi .alt { color: #7c8594; font-size: 11.5px; margin-top: 2px; }
+  .proto-indir { background: #232833; color: #e8ebf0; border: 1px solid #333a48; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; flex: none; }
   .dosya-pencere { position: fixed; inset: 0; z-index: 1000; background: #0b0d11; display: flex; flex-direction: column; }
   .dosya-pencere[hidden] { display: none; }
   .dp-baslik { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #15181f; border-bottom: 1px solid #262b36; }
@@ -421,13 +428,18 @@
 </div>
 
 <div class="grid sekme-sayfa" data-sayfa="uretim" hidden>
+  <div class="card wide" id="kartPrototip">
+    <h2><span class="dot" id="noktaPrototip"></span>Prototipler</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card wide" id="kartGaleri">
     <h2><span class="dot" id="noktaGaleri"></span>Üretim Galerisi</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 </div>
 
-<footer class="surum">Panel v19 · 1 Ara 2026 — Bu sürümde: Ajanlar sekmesinde LGS özet kartı kanıtı kartı (Matematik 1. Ünite, 2 kart; B17). Önceki: v18 — İşler kartında hatalı iş rozeti penceresi "son 1 saat" yerine "bugün".</footer>
+<footer class="surum">Panel v20 · 1 Ara 2026 — Prototipler kartı eklendi: Üretim sekmesinde sim (HTML) dosyaları ad/boyut/tarih/tohum ile listelenir, tıklayınca açılır, İndir düğmesi var (100 madde A1–A3). Önceki: v19 — Ajanlar sekmesinde LGS özet kartı kanıtı kartı (B17).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1311,6 +1323,70 @@ document.getElementById("kartGaleri").querySelector(".icerik").addEventListener(
 });
 document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
 
+/* ---------- Prototipler (100 madde A1–A3): /panel/production sim (HTML) dosyaları ---------- */
+function prototipler() {
+  return post("/panel/production", {}).then(function (d) {
+    var simler = [];
+    ((d && d.areas) || []).forEach(function (a) {
+      (a.files || []).forEach(function (f) {
+        var uzanti = (f.extension || "").toLowerCase();
+        if (f.kind === "sim" && (uzanti === ".html" || uzanti === ".htm")) simler.push(f);
+      });
+    });
+    simler.sort(function (a, b) { return girisTarih(b) - girisTarih(a); });
+    if (!simler.length) {
+      icerikKur("kartPrototip", '<div class="bos-metin">Henüz prototip teslimi yok.</div>');
+    } else {
+      var html = '<div class="proto-liste">' + simler.map(function (f) {
+        var ad = girisAdi(f);
+        var boyut = girisBoyut(f);
+        var alt = esc(boyutMetni(boyut)) + (girisTarih(f) ? " · " + esc(yasMetni(girisTarih(f))) : "");
+        var m = f.simMeta || {};
+        if (m.seed) alt += " · tohum: " + esc(m.seed);
+        return '<div class="proto-satir" data-yol="' + esc(f.path || "") + '" data-ad="' + esc(ad) + '" data-boyut="' + (boyut == null ? "" : boyut) + '">' +
+          '<div class="proto-bilgi"><div class="ad">' + esc(ad) + '</div><div class="alt">' + alt + "</div></div>" +
+          '<button type="button" class="proto-indir">İndir</button></div>';
+      }).join("") + "</div>";
+      icerikKur("kartPrototip", html);
+    }
+    document.getElementById("noktaPrototip").className = "dot ok";
+  }).catch(function (e) {
+    kartHata("kartPrototip", "noktaPrototip", e);
+  });
+}
+function protoIndir(yol, ad, btn) {
+  if (!yol) return;
+  var eski = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "İniyor…"; }
+  post("/files/read-base64", { path: yol }).then(function (rd) {
+    var b64 = "";
+    if (typeof rd === "string") b64 = rd;
+    else if (rd) b64 = rd.base64 || rd.content || rd.data || "";
+    if (!b64) throw new Error("Dosya okunamadı.");
+    var uzanti = (ad.split(".").pop() || "").toLowerCase();
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var blob = new Blob([bytes], { type: DOSYA_MIME[uzanti] || "application/octet-stream" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = ad;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    if (btn) { btn.disabled = false; btn.textContent = eski; }
+  }).catch(function () {
+    if (btn) { btn.disabled = false; btn.textContent = "Açılamadı"; setTimeout(function () { btn.textContent = eski; }, 2000); }
+  });
+}
+document.getElementById("kartPrototip").querySelector(".icerik").addEventListener("click", function (ev) {
+  var satir = ev.target.closest ? ev.target.closest(".proto-satir") : null;
+  if (!satir || !satir.getAttribute("data-yol")) return;
+  var indirBtn = ev.target.closest ? ev.target.closest(".proto-indir") : null;
+  if (indirBtn) { protoIndir(satir.getAttribute("data-yol"), satir.getAttribute("data-ad") || "", indirBtn); return; }
+  var boyut = satir.getAttribute("data-boyut");
+  dosyaAc(satir.getAttribute("data-yol"), satir.getAttribute("data-ad") || "", boyut ? Number(boyut) : null);
+});
+
 /* ---------- Sekmeler ---------- */
 function sekmeGoster(ad) {
   var sayfalar = document.querySelectorAll(".sekme-sayfa");
@@ -1783,7 +1859,7 @@ function yenile() {
   yenileniyor = true;
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri());
+    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri(), prototipler());
   } else {
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
@@ -1795,6 +1871,7 @@ function yenile() {
     icerikKur("kartPosta", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartMesaj", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartGaleri", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
+    icerikKur("kartPrototip", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     var hataEl = document.getElementById("perfHata");
     if (hataEl) { hataEl.style.display = "block"; hataEl.textContent = "Önce Bağlantı bölümünden köprü tokenini gir."; }
     document.getElementById("noktaPerf").className = "dot bad";
