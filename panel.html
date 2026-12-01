@@ -365,6 +365,11 @@
     </div>
   </div>
 
+  <div class="card" id="kartKilit">
+    <h2><span class="dot" id="noktaKilit"></span>PC Kilidi</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card wide" id="kartPosta">
     <h2><span class="dot" id="noktaPosta"></span>Ajan Posta Kutuları ve Üretim</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
@@ -387,7 +392,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v12 · 1 Ara 2026 — Bu sürümde: panel sekmeli düzene geçti (Genel / Ajanlar / Üretim / Mesajlar); son açık sekme hatırlanıyor. Önceki: v11 — arka plan işleri kartında son 1 saatte hatalı iş rozeti.</footer>
+<footer class="surum">Panel v13 · 1 Ara 2026 — Bu sürümde: Ajanlar sekmesine PC kilidi kartı eklendi (SERBEST/KİLİTLİ + tutan ajan + bekleyenler). Önceki: v12 — panel sekmeli düzene geçti (Genel / Ajanlar / Üretim / Mesajlar).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -952,6 +957,37 @@ function fazlar() {
     icerikKur("kartFaz", html);
     nokta.className = bayat ? "dot warn" : "dot ok";
   }).catch(function (e) { kartHata("kartFaz", "noktaFaz", e); });
+}
+
+/* ---------- PC kilidi (B22: /panel/summary'deki pcLock, yalnız gösterim) ---------- */
+function kilit() {
+  return post("/panel/summary", {}).then(function (d) {
+    d = d || {};
+    var k = d.pcLock || null;
+    var nokta = document.getElementById("noktaKilit");
+    if (!k || k.exists === false) {
+      icerikKur("kartKilit", '<div class="sub">Kilit bilgisi yok — pc-kilit.txt bulunamadı.</div>');
+      nokta.className = "dot warn";
+      return;
+    }
+    var html = "";
+    if (k.free) {
+      html += '<div class="kv"><span class="k">Durum</span><span class="v"><span class="rozet yesil">SERBEST</span></span></div>';
+    } else {
+      html += '<div class="kv"><span class="k">Durum</span><span class="v"><span class="rozet kirmizi">KİLİTLİ</span></span></div>';
+      if (k.holder) html += '<div class="kv"><span class="k">Tutan</span><span class="v">' + esc(k.holder) + "</span></div>";
+      if (k.task) html += '<div class="kv"><span class="k">İş</span><span class="v">' + esc(k.task) + "</span></div>";
+    }
+    if (k.since) {
+      var t = Date.parse(k.since);
+      html += '<div class="kv"><span class="k">' + (k.free ? "Serbest kalalı" : "Kilitli kalalı") + '</span><span class="v">' + esc(isNaN(t) ? String(k.since) : yasMetni(t)) + "</span></div>";
+    }
+    var bekleyen = Array.isArray(k.waiting) ? k.waiting : [];
+    html += '<div class="kv"><span class="k">Bekleyen</span><span class="v">' +
+      (bekleyen.length ? bekleyen.map(function (b) { return esc(String(b)); }).join(", ") : "yok") + "</span></div>";
+    icerikKur("kartKilit", html);
+    nokta.className = k.free ? "dot ok" : "dot warn";
+  }).catch(function (e) { kartHata("kartKilit", "noktaKilit", e); });
 }
 
 /* ---------- Posta kutuları ---------- */
@@ -1568,12 +1604,13 @@ function yenile() {
   yenileniyor = true;
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), posta(), mesajlar(), galeri());
+    gorevler.push(bilgisayar(), performans(), isler(), ajanlar(), fazlar(), kilit(), posta(), mesajlar(), galeri());
   } else {
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartAjanlar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartFaz", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
+    icerikKur("kartKilit", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartPosta", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartMesaj", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartGaleri", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
