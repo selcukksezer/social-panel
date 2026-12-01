@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v21 · 1 Ara 2026 — Anasayfaya PC Kullanım Kotası kartı: ajan başına günlük 5 saat kota, % doluluk + iş listesi (ajanlar\kullanim kaydı). Prototip görüntüleyici iOS düzeltmesi: simler artık srcdoc ile gömülüyor (telefonda dosya simgesi sorunu). Önceki: v20 — Prototipler kartı (100 madde A1–A3).</footer>
+<footer class="surum">Panel v22 · 1 Ara 2026 — Kota sayacı düzeltmesi: çakışan kullanım kayıtları artık tek süre sayılıyor (birleşim hesabı); şişirilmiş toplamlar engellendi. Önceki: v21 — PC Kullanım Kotası kartı + iOS srcdoc düzeltmesi.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -682,7 +682,7 @@ function kota() {
     var eslesme = { bot: "lülülü", lululu: "lülülü", "lülülü": "lülülü", mimar: "videocu", videocu: "videocu", oyun: "videocu", hisar: "gkk", gkk: "gkk" };
     var sira = ["lülülü", "videocu", "gkk"];
     var veri = {};
-    sira.forEach(function (a) { veri[a] = { dk: 0, adet: 0, isler: [] }; });
+    sira.forEach(function (a) { veri[a] = { dk: 0, adet: 0, isler: [], araliklar: [] }; });
     (txt || "").split("\n").forEach(function (satir) {
       satir = satir.trim();
       if (!satir) return;
@@ -690,12 +690,22 @@ function kota() {
       try { k = JSON.parse(satir); } catch (e) { return; }
       if (!k || !k.basla || !k.bitis) return;
       var ad = eslesme[String(k.ajan || "").toLowerCase()] || String(k.ajan || "?");
-      if (!veri[ad]) { veri[ad] = { dk: 0, adet: 0, isler: [] }; sira.push(ad); }
-      var dk = (new Date(k.bitis) - new Date(k.basla)) / 60000;
-      if (!(dk > 0)) dk = 0;
-      veri[ad].dk += dk;
+      if (!veri[ad]) { veri[ad] = { dk: 0, adet: 0, isler: [], araliklar: [] }; sira.push(ad); }
+      var b1 = new Date(k.basla).getTime(), b2 = new Date(k.bitis).getTime();
+      if (b2 > b1) veri[ad].araliklar.push([b1, b2]);
       veri[ad].adet += 1;
       if (k.is) veri[ad].isler.push(String(k.is));
+    });
+    sira.forEach(function (ad) {
+      var v = veri[ad], ars = v.araliklar.slice().sort(function (x, y) { return x[0] - y[0]; });
+      var top = 0, cs = null, ce = null;
+      ars.forEach(function (a) {
+        if (cs === null) { cs = a[0]; ce = a[1]; }
+        else if (a[0] <= ce) { if (a[1] > ce) ce = a[1]; }
+        else { top += ce - cs; cs = a[0]; ce = a[1]; }
+      });
+      if (cs !== null) top += ce - cs;
+      v.dk = top / 60000;
     });
     var html = sira.map(function (ad) {
       var v = veri[ad];
