@@ -203,6 +203,7 @@
   .dp-govde audio { width: 90%; }
   .dp-govde video { max-width: 100%; max-height: 100%; }
   .dp-yukleniyor { color: #7c8594; font-size: 14px; padding: 20px; text-align: center; }
+  .dp-tekrar { margin-top: 14px; }
   .form-satir { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .form-satir label { font-size: 12.5px; color: #8b93a3; display: block; margin-bottom: 4px; }
   select, textarea, input.metin {
@@ -392,7 +393,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v13 · 1 Ara 2026 — Bu sürümde: Ajanlar sekmesine PC kilidi kartı eklendi (SERBEST/KİLİTLİ + tutan ajan + bekleyenler). Önceki: v12 — panel sekmeli düzene geçti (Genel / Ajanlar / Üretim / Mesajlar).</footer>
+<footer class="surum">Panel v14 · 1 Ara 2026 — Bu sürümde: galeri dosya açmada 45 sn zaman aşımı + "Tekrar dene" düğmesi (B24). Önceki: v13 — Ajanlar sekmesine PC kilidi kartı eklendi (SERBEST/KİLİTLİ + tutan ajan + bekleyenler).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1102,10 +1103,12 @@ function galeri() {
 /* ---------- Üretim dosyası açma (galeri kartına dokununca) ---------- */
 var DOSYA_MIME = { html: "text/html", htm: "text/html", mp3: "audio/mpeg", mp4: "video/mp4", wav: "audio/wav", ogg: "audio/ogg", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", svg: "image/svg+xml", md: "text/plain", txt: "text/plain", json: "application/json", pdf: "application/pdf" };
 var _dpUrl = null;
+var _dpIstek = 0;
 function dosyaKapat() {
   var p = document.getElementById("dosyaPencere");
   p.hidden = true;
   document.getElementById("dpGovde").innerHTML = "";
+  _dpIstek++;
   if (_dpUrl) { URL.revokeObjectURL(_dpUrl); _dpUrl = null; }
 }
 /* Simler sabit 1080x1920 tasarlanir; panelde ekrana sigacak sekilde olcekle. */
@@ -1123,6 +1126,7 @@ function dpOlcekle() {
 window.addEventListener("resize", dpOlcekle);
 window.addEventListener("orientationchange", function () { setTimeout(dpOlcekle, 80); });
 function dosyaAc(yol, ad, boyut) {
+  var istekNo = ++_dpIstek;
   var p = document.getElementById("dosyaPencere");
   var govde = document.getElementById("dpGovde");
   document.getElementById("dpAd").textContent = ad;
@@ -1132,11 +1136,21 @@ function dosyaAc(yol, ad, boyut) {
     govde.innerHTML = '<div class="dp-yukleniyor">Dosya çok büyük (48 MB üstü), panelden açılamıyor.</div>';
     return;
   }
-  post("/files/read-base64", { path: yol }).then(function (rd) {
+  function hataGoster(mesaj) {
+    if (istekNo !== _dpIstek) return;
+    govde.innerHTML = '<div class="dp-yukleniyor">Açılamadı: ' + esc(mesaj) + '<br><button type="button" class="dp-tekrar" id="dpTekrar">Tekrar dene</button></div>';
+    var b = document.getElementById("dpTekrar");
+    if (b) b.addEventListener("click", function () { dosyaAc(yol, ad, boyut); });
+  }
+  var zamanAsimi = new Promise(function (_, reddet) {
+    setTimeout(function () { reddet(new Error("zaman aşımı (45 sn) — köprüden yanıt gelmedi")); }, 45000);
+  });
+  Promise.race([post("/files/read-base64", { path: yol }), zamanAsimi]).then(function (rd) {
+    if (istekNo !== _dpIstek) return;
     var b64 = "";
     if (typeof rd === "string") b64 = rd;
     else if (rd) b64 = rd.base64 || rd.content || rd.data || "";
-    if (!b64) { govde.innerHTML = '<div class="dp-yukleniyor">Dosya okunamadı.</div>'; return; }
+    if (!b64) { hataGoster("Dosya okunamadı."); return; }
     var uzanti = (ad.split(".").pop() || "").toLowerCase();
     var mime = DOSYA_MIME[uzanti] || "application/octet-stream";
     var bin = atob(b64);
@@ -1163,7 +1177,7 @@ function dosyaAc(yol, ad, boyut) {
       govde.innerHTML = '<div class="dp-yukleniyor">Dosya indirildi: ' + esc(ad) + "</div>";
     }
   }).catch(function (e) {
-    govde.innerHTML = '<div class="dp-yukleniyor">Açılamadı: ' + esc(hataMetni(e)) + "</div>";
+    hataGoster(hataMetni(e));
   });
 }
 document.getElementById("kartGaleri").querySelector(".icerik").addEventListener("click", function (ev) {
