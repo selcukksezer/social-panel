@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v23 · 2 Ara 2026 — Ajan ad eşlemesi eklendi: lülülü (eski: Muse), videocu (eski: Mimar), gkk (eski: Demirtaş/Hisar). Önceki: v22 — Kota sayacı düzeltmesi (birleşim hesabı).</footer>
+<footer class="surum">Panel v24 · 2 Ara 2026 — Posta kutuları + yedek ajanlar ROLLER.md ile eşitlendi (GKK kutuları eklendi, eski video kutusu etiketlendi); ajan kartında kutu görünüyor. Önceki: v23 — Ajan ad eşlemesi eklendi.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -459,25 +459,26 @@ var KOPRU = (location.protocol === "https:" ? (sakliAdres.indexOf("https://") ==
 var AJANLAR_YOL = "F:\\Muse\\ajanlar";
 
 var POSTA_KUTULARI = [
-  { ad: "Video — Gelen",  yol: "F:\\Muse\\ajanlar\\video\\gelen" },
-  { ad: "Video — Giden",  yol: "F:\\Muse\\ajanlar\\video\\giden" },
-  { ad: "Oyun — Gelen",   yol: "F:\\Muse\\ajanlar\\oyun\\gelen" },
-  { ad: "Oyun — Giden",   yol: "F:\\Muse\\ajanlar\\oyun\\giden" },
-  { ad: "Bot — Gelen",    yol: "F:\\Muse\\ajanlar\\bot\\gelen" },
-  { ad: "Bot — Giden",    yol: "F:\\Muse\\ajanlar\\bot\\giden" },
-  { ad: "Sohbet",         yol: "F:\\Muse\\ajanlar\\sohbet" },
-  { ad: "Üretim — Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
-  { ad: "Üretim — Oyun",  yol: "F:\\Muse\\ajanlar\\uretim\\oyun" }
+  { ad: "Bot (lülülü) - Gelen", yol: "F:\\Muse\\ajanlar\\bot\\gelen" },
+  { ad: "Bot (lülülü) - Giden", yol: "F:\\Muse\\ajanlar\\bot\\giden" },
+  { ad: "Oyun (videocu) - Gelen", yol: "F:\\Muse\\ajanlar\\oyun\\gelen" },
+  { ad: "Oyun (videocu) - Giden", yol: "F:\\Muse\\ajanlar\\oyun\\giden" },
+  { ad: "GKK - Gelen", yol: "F:\\Muse\\ajanlar\\gkk\\gelen" },
+  { ad: "GKK - Giden", yol: "F:\\Muse\\ajanlar\\gkk\\giden" },
+  { ad: "Sohbet", yol: "F:\\Muse\\ajanlar\\sohbet" },
+  { ad: "Üretim - Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
+  { ad: "Üretim - Oyun", yol: "F:\\Muse\\ajanlar\\uretim\\oyun" },
+  { ad: "Video (eski kutu) - Gelen", yol: "F:\\Muse\\ajanlar\\video\\gelen" },
+  { ad: "Video (eski kutu) - Giden", yol: "F:\\Muse\\ajanlar\\video\\giden" }
 ];
 var URETIM_KLASORLERI = [
   { ad: "Üretim — Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
   { ad: "Üretim — Oyun",  yol: "F:\\Muse\\ajanlar\\uretim\\oyun" }
 ];
 var YEDEK_AJANLAR = [
-  { ad: "Muse", rol: "bot", isi: "", kutu: "bot" },
-  { ad: "Video", rol: "video", isi: "", kutu: "video" },
-  { ad: "Oyun", rol: "oyun", isi: "", kutu: "oyun" },
-  { ad: "GKK", rol: "gkk", isi: "", kutu: "gkk" }
+  { ad: "lülülü", rol: "bot", isi: "", kutu: "bot" },
+  { ad: "videocu", rol: "video", isi: "", kutu: "oyun" },
+  { ad: "gkk", rol: "gkk", isi: "", kutu: "gkk" }
 ];
 var AJANLAR = null; /* ROLLER.md'den okununca dolar */
 
@@ -1018,7 +1019,7 @@ function ajanlar() {
         if (sayac.bekliyor === 0 && sayac.yapiliyor === 0) alt += '<span class="rozet gri">açık görev yok</span>';
         return '<div class="ajan"><div class="ust">' +
           '<span class="avatar" style="background:' + avatarRenk(a.ad) + '">' + esc(avatarHarf(a.ad)) + "</span>" +
-          '<span class="ad">' + esc(a.ad) + '</span><span class="rol">' + esc(a.rol) + "</span>" +
+          '<span class="ad">' + esc(a.ad) + '</span><span class="rol">' + esc(a.rol) + '</span><span class="rol">kutu: ' + esc(a.kutu) + "</span>" +
           '<span class="' + noktaSinif + '"></span></div>' +
           '<div class="isi">' + esc(a.isi) + '</div><div class="alt">' + alt + "</div></div>";
       });
