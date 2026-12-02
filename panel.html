@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v24 · 2 Ara 2026 — Posta kutuları + yedek ajanlar ROLLER.md ile eşitlendi (GKK kutuları eklendi, eski video kutusu etiketlendi); ajan kartında kutu görünüyor. Önceki: v23 — Ajan ad eşlemesi eklendi.</footer>
+<footer class="surum">Panel v25 · 2 Ara 2026 — Performans grafikleri artık köprüdeki son 1 saatlik geçmişle açılıyor (B44: /panel/perf-history tohumu). Önceki: v24 — Posta kutuları + yedek ajanlar ROLLER.md ile eşitlendi.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -727,7 +727,31 @@ function kota() {
 }
 
 /* ---------- Performans + geçmiş grafikleri ---------- */
-var PERF_GECMIS = []; /* {t, cpu, ram} — sayfa açıkken birikir, son 1 saat */
+var PERF_GECMIS = []; /* {t, cpu, ram} — /panel/perf-history'den tohumlanır, sonra sayfa açıkken birikir; son 1 saat */
+var PERF_GECMIS_YUKLENDI = false;
+/* B44: grafikler sayfa açılışında boş başlamasın — köprüdeki son 1 saatlik
+   perf-history noktalarıyla tohumla; uç yoksa/yanıt vermezse sessizce geç,
+   grafik canlı örneklerle dolmaya devam eder. */
+function perfGecmisYukle() {
+  if (PERF_GECMIS_YUKLENDI) return;
+  PERF_GECMIS_YUKLENDI = true;
+  post("/panel/perf-history", {}).then(function (d) {
+    d = d || {};
+    var noktalar = Array.isArray(d.points) ? d.points : [];
+    var sinir = Date.now() - 3600000;
+    noktalar.forEach(function (p) {
+      var t = Date.parse(p.t);
+      if (isNaN(t) || t < sinir) return;
+      var cpu = (p.cpu == null || isNaN(Number(p.cpu))) ? null : Number(p.cpu);
+      var ram = (p.ram == null || isNaN(Number(p.ram))) ? null : Number(p.ram);
+      if (cpu == null && ram == null) return;
+      PERF_GECMIS.push({ t: t, cpu: cpu, ram: ram });
+    });
+    PERF_GECMIS.sort(function (a, b) { return a.t - b.t; });
+    cizGrafik("grafikCpu", "cpu", "#60a5fa", "%");
+    cizGrafik("grafikRam", "ram", "#4ade80", "MB");
+  }).catch(function () { /* tohum yoksa grafik canlı örneklerle dolar */ });
+}
 var PERF_ISKELET =
   '<div class="kv"><span class="k">İşlemci</span><span class="v"><span class="big" id="perfCpu">—</span></span></div>' +
   '<div class="kv"><span class="k">Bellek (RAM)</span><span class="v mono" id="perfRam">—</span></div>' +
@@ -788,6 +812,7 @@ function cizGrafik(id, anahtar, renk, birim) {
 }
 function performans() {
   perfIskeletKur();
+  perfGecmisYukle();
   return post("/perf/sample", { processName: "Muse", seconds: 1 }).then(function (d) {
     d = d || {};
     var cpu = (d.cpuPercent == null || isNaN(Number(d.cpuPercent))) ? null : Number(d.cpuPercent);
