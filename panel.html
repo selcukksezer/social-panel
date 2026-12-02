@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v25 · 2 Ara 2026 — Performans grafikleri artık köprüdeki son 1 saatlik geçmişle açılıyor (B44: /panel/perf-history tohumu). Önceki: v24 — Posta kutuları + yedek ajanlar ROLLER.md ile eşitlendi.</footer>
+<footer class="surum">Panel v26 · 2 Ara 2026 — Çalışan işlerde geçen süre artık "(sürüyor)" işaretiyle görünüyor (B46: gkk öneri 25). Önceki: v25 — Performans grafikleri artık köprüdeki son 1 saatlik geçmişle açılıyor.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -882,8 +882,12 @@ function isDurumSinif(s) {
   return "durum-gri";
 }
 function isSuresi(is) {
-  if (typeof is.elapsedMs === "number") return sureMetni(is.elapsedMs);
-  if (typeof is.durationMs === "number") return sureMetni(is.durationMs);
+  /* B46 (gkk öneri 25, panel tarafı): çalışan işte geçen süre "(sürüyor)" işaretiyle görünsün.
+     durationMs köprüde zaten var (summary + /jobs/list); yalnız gösterim eksikti. */
+  var calisiyor = is.running === true || /^(running|calisiyor|çalışıyor)$/i.test(String(is.status || is.state || ""));
+  var ek = calisiyor ? " (sürüyor)" : "";
+  if (typeof is.elapsedMs === "number") return sureMetni(is.elapsedMs) + ek;
+  if (typeof is.durationMs === "number") return sureMetni(is.durationMs) + ek;
   var bas = is.startedAt || is.startTime || is.createdAt || is.queuedAt;
   var bit = is.finishedAt || is.endedAt || is.completedAt;
   var b = bas ? Date.parse(bas) : NaN, s = bit ? Date.parse(bit) : NaN;
