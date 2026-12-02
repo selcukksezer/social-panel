@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v27 · 2 Ara 2026 — Köprü yeniden başlatma artık doğrudan komut değil, bot'a istek olarak bırakılıyor (B72: 11:37 salt-okunur kararı). Önceki: v26 — Çalışan işlerde geçen süre "(sürüyor)" işaretiyle görünüyor.</footer>
+<footer class="surum">Panel v28 · 2 Ara 2026 — Yayın verisi yoksa galeride tanı satırı görünüyor (B73). Önceki: v27 — Köprü yeniden başlatma artık doğrudan komut değil, bot'a istek olarak bırakılıyor.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1256,21 +1256,32 @@ function galeri() {
       return { klasor: k, dosyalar: [], hata: hataMetni(e) };
     });
   });
-  /* Sim tohum/sürüm bilgisi (B8): /panel/production simMeta verir; uç yoksa boş kalır. */
+  /* Sim tohum/sürüm bilgisi (B8): /panel/production simMeta verir; uç yoksa boş kalır.
+     Yayın tanısı (B73): hiçbir dosyada publish yoksa + upcoming boşsa tanı satırı gösterilir. */
   var metaP = post("/panel/production", {}).then(function (d) {
     var harita = {};
+    var dosyaSayi = 0, yayinSayi = 0, yaklasan = 0;
     var alanlar = (d && d.areas) || [];
     alanlar.forEach(function (a) {
       (a.files || []).forEach(function (f) {
+        dosyaSayi++;
+        if (f.publish) yayinSayi++;
         var m = f.simMeta || {};
         if (f.kind === "sim" && (m.seed || m.version)) harita[f.name] = { tohum: m.seed || "", surum: m.version || "" };
       });
     });
-    return harita;
-  }).catch(function () { return {}; });
+    if (d && Array.isArray(d.upcoming)) yaklasan = d.upcoming.length;
+    var yayinTani = "";
+    if (dosyaSayi > 0 && yayinSayi === 0 && yaklasan === 0) {
+      yayinTani = "Yayın verisi yok — hiçbir dosyada yayın bilgisi yok (yayin.json bulunamadı; B3 veri hattı bekleniyor).";
+    }
+    return { harita: harita, yayinTani: yayinTani };
+  }).catch(function () { return { harita: {}, yayinTani: "" }; });
   return Promise.all(islerP.concat([metaP])).then(function (hepsi) {
     var sonuclar = hepsi.slice(0, islerP.length);
-    var simMeta = hepsi[hepsi.length - 1] || {};
+    var metaSonuc = hepsi[hepsi.length - 1] || {};
+    var simMeta = metaSonuc.harita || {};
+    var yayinTani = metaSonuc.yayinTani || "";
     var imza = JSON.stringify(sonuclar.map(function (s) {
       return [s.klasor.yol, s.hata, s.dosyalar.map(function (e) {
         var ad = girisAdi(e);
@@ -1284,7 +1295,7 @@ function galeri() {
     }
     galeri._imza = imza;
     var bekleyen = [];
-    var html = sonuclar.map(function (s) {
+    var html = (yayinTani ? '<div class="bos-metin">' + esc(yayinTani) + "</div>" : "") + sonuclar.map(function (s) {
       if (s.hata) return '<div class="bolum-baslik">' + esc(s.klasor.ad) + '</div><div class="hata">' + esc(s.hata) + "</div>";
       if (!s.dosyalar.length) {
         return '<div class="bolum-baslik">' + esc(s.klasor.ad) + '</div><div class="bos-metin">boş</div>';
