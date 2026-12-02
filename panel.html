@@ -713,10 +713,8 @@ function kota() {
       var dkT = Math.round(v.dk);
       var yuzde = Math.min(100, Math.round(100 * v.dk / KOTA_DK));
       var sure = dkT >= 60 ? Math.floor(dkT / 60) + " sa " + (dkT % 60) + " dk" : dkT + " dk";
-      var isMetin = v.isler.length ? esc(v.isler.join(" · ")) : "kayıt yok";
       return '<div class="kv"><span class="k">' + esc(ad) + '</span><span class="v"><b>%' + yuzde + "</b> · " + sure + " · " + v.adet + " iş</span></div>" +
-        '<div style="background:#2b3242;border-radius:6px;height:10px;overflow:hidden;margin:2px 0 4px"><div style="height:10px;width:' + yuzde + '%;background:' + (yuzde >= 100 ? "#22c55e" : "#2563eb") + '"></div></div>' +
-        '<div class="sub" style="margin-bottom:10px">' + isMetin + "</div>";
+        '<div style="background:#2b3242;border-radius:6px;height:10px;overflow:hidden;margin:2px 0 10px"><div style="height:10px;width:' + yuzde + '%;background:' + (yuzde >= 100 ? "#22c55e" : "#2563eb") + '"></div></div>';
     }).join("");
     icerikKur("kartKota", html);
     document.getElementById("noktaKota").className = "dot ok";
