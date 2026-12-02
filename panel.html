@@ -407,7 +407,7 @@
       <button id="gorevGonderBtn">Görevi kutuya bırak</button>
       <div class="eylem-msg" id="gorevMsg"></div>
       <div class="bolum-baslik">Köprü</div>
-      <button class="tehlike" id="restartBtn">Köprüyü yeniden başlat</button>
+      <button id="restartBtn">Yeniden başlatma isteği bırak</button>
       <div class="eylem-msg" id="restartMsg"></div>
     </div>
   </div>
@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v26 · 2 Ara 2026 — Çalışan işlerde geçen süre artık "(sürüyor)" işaretiyle görünüyor (B46: gkk öneri 25). Önceki: v25 — Performans grafikleri artık köprüdeki son 1 saatlik geçmişle açılıyor.</footer>
+<footer class="surum">Panel v27 · 2 Ara 2026 — Köprü yeniden başlatma artık doğrudan komut değil, bot'a istek olarak bırakılıyor (B72: 11:37 salt-okunur kararı). Önceki: v26 — Çalışan işlerde geçen süre "(sürüyor)" işaretiyle görünüyor.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1925,26 +1925,35 @@ function gorevGonder() {
     .then(function () { btn.disabled = false; });
 }
 function kopruRestart() {
+  /* 11:37 salt-okunur kararı (B72): panel doğrudan komut çalıştırmaz;
+     yeniden başlatma isteği bot\gelen'e görev olarak düşer, bot onaylayıp uygular. */
   var msg = document.getElementById("restartMsg");
   msg.className = "eylem-msg";
-  if (!window.confirm("Köprü yeniden başlatılsın mı? Bağlantı birkaç saniye kesilir.")) return;
+  if (!window.confirm("Köprü yeniden başlatma isteği bot'a bırakılsın mı? Bot onaylayıp uygular; bağlantı birkaç saniye kesilir.")) return;
   var btn = document.getElementById("restartBtn");
   btn.disabled = true;
-  msg.textContent = "Yeniden başlatma isteği gönderiliyor…";
-  post("/admin/restart", {})
+  msg.textContent = "İstek bırakılıyor…";
+  var d = new Date();
+  var ad = d.getFullYear() + ikiHane(d.getMonth() + 1) + ikiHane(d.getDate()) + "-" +
+    ikiHane(d.getHours()) + ikiHane(d.getMinutes()) + "-kopru-yeniden-baslatma-istegi.md";
+  var icerik =
+    "Kimden: kullanıcı (panel)\n" +
+    "Kime: bot\n" +
+    "Is: Köprü yeniden başlatma isteği\n" +
+    "Dosyalar: -\n" +
+    "Detay: Panelden yeniden başlatma istendi. 11:37 salt-okunur kararı gereği panel doğrudan komut çalıştırmaz; bot onaylayıp uygulasın.\n" +
+    "Durum: bekliyor\n";
+  post("/files/write-text", { path: AJANLAR_YOL + "\\bot\\gelen\\" + ad, text: icerik })
     .then(function () {
       msg.className = "eylem-msg ok";
-      msg.textContent = "Yeniden başlatma kabul edildi; köprü birazdan geri gelir.";
+      msg.textContent = "İstek bırakıldı: " + ad + " → bot\\gelen (bot onaylayıp uygular).";
+      setTimeout(yenile, 800);
     })
     .catch(function (e) {
-      /* restart sırasında bağlantı kopması beklenen bir durumdur */
-      msg.className = "eylem-msg ok";
-      msg.textContent = "İstek gönderildi (" + hataMetni(e) + ") — köprü yeniden başlıyor olabilir.";
+      msg.className = "eylem-msg hata";
+      msg.textContent = "Gönderilemedi: " + hataMetni(e);
     })
-    .then(function () {
-      btn.disabled = false;
-      setTimeout(yenile, 4000);
-    });
+    .then(function () { btn.disabled = false; });
 }
 document.getElementById("gorevGonderBtn").addEventListener("click", gorevGonder);
 document.getElementById("restartBtn").addEventListener("click", kopruRestart);
