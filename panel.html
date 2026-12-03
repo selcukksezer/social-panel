@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v28 · 2 Ara 2026 — Yayın verisi yoksa galeride tanı satırı görünüyor (B73). Önceki: v27 — Köprü yeniden başlatma artık doğrudan komut değil, bot'a istek olarak bırakılıyor.</footer>
+<footer class="surum">Panel v29 · 3 Ara 2026 — Kota kartında yüzde artık gerçek değeri gösteriyor, %100 tavanı kalktı (B76). Önceki: v28 — Yayın verisi yoksa galeride tanı satırı görünüyor.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -711,10 +711,10 @@ function kota() {
     var html = sira.map(function (ad) {
       var v = veri[ad];
       var dkT = Math.round(v.dk);
-      var yuzde = Math.min(100, Math.round(100 * v.dk / KOTA_DK));
+      var yuzde = Math.round(100 * v.dk / KOTA_DK); var cubuk = Math.min(100, yuzde); /* B76: yüzde gerçek değeri gösterir (742 dk → %247), çubuk %100'de kalır */
       var sure = dkT >= 60 ? Math.floor(dkT / 60) + " sa " + (dkT % 60) + " dk" : dkT + " dk";
       return '<div class="kv"><span class="k">' + esc(ad) + '</span><span class="v"><b>%' + yuzde + "</b> · " + sure + " · " + v.adet + " iş</span></div>" +
-        '<div style="background:#2b3242;border-radius:6px;height:10px;overflow:hidden;margin:2px 0 10px"><div style="height:10px;width:' + yuzde + '%;background:' + (yuzde >= 100 ? "#22c55e" : "#2563eb") + '"></div></div>';
+        '<div style="background:#2b3242;border-radius:6px;height:10px;overflow:hidden;margin:2px 0 10px"><div style="height:10px;width:' + cubuk + '%;background:' + (yuzde >= 100 ? "#22c55e" : "#2563eb") + '"></div></div>';
     }).join("");
     icerikKur("kartKota", html);
     document.getElementById("noktaKota").className = "dot ok";
