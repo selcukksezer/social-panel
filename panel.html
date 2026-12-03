@@ -205,6 +205,14 @@
   .proto-bilgi { flex: 1; min-width: 0; }
   .proto-bilgi .ad { font-family: Consolas, monospace; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .proto-bilgi .alt { color: #7c8594; font-size: 11.5px; margin-top: 2px; }
+  /* v36: hub satırlarında referans video açma/kapama — gömü tembel yüklenir. */
+  .proto-satir-wrap { display: flex; flex-direction: column; gap: 0; }
+  .proto-ref-dugme { align-self: flex-start; margin-top: 7px; background: #1a2230; color: #9db4d8; border: 1px solid #2b3648; border-radius: 999px; font-size: 11.5px; padding: 3px 10px; cursor: pointer; }
+  .proto-ref-dugme:active { transform: scale(.97); }
+  .proto-ref-kutu { display: none; margin-top: 8px; max-width: 100%; }
+  .proto-ref-kutu.acik { display: block; }
+  .proto-ref-kutu .tiktok-embed { margin: 0 auto !important; max-width: 100% !important; }
+  .proto-ref-ac { display: block; margin-top: 6px; font-size: 12px; color: #7ea2d8; }
   .proto-indir { background: #232833; color: #e8ebf0; border: 1px solid #333a48; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; flex: none; }
   .dosya-pencere { position: fixed; inset: 0; z-index: 1000; background: #0b0d11; display: flex; flex-direction: column; }
   .dosya-pencere[hidden] { display: none; }
@@ -454,7 +462,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v35 · 3 Ara 2026 — B48 telefon görünümü: dar ekranda kartlar tek sütun (340px min. taşması bitti), perf kartı en üstte. Önceki: v34 — Prototipler'e "En güncel (hub)" grubu eklendi.</footer>
+<footer class="surum">Panel v36 · 3 Ara 2026 — Hub prototiplerinin altına TikTok referans videosu eklendi (tembel gömü, yalnız hub grubu). Önceki: v35 — B48 telefon görünümü: dar ekranda kartlar tek sütun, perf kartı en üstte.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1514,8 +1522,35 @@ document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
    v34: ikinci grup "En güncel (hub)" — hub'ın düzelttiği simler
    uretim\oyun\hub klasöründe teslim adlarıyla durur; /files/list ile
    çekilir, teslim listesinin ÜSTÜNDE ayrı grup olarak listelenir.
-   Teslim listesi ve açılış davranışı (dosyaAc srcdoc) aynen korundu. */
+   Teslim listesi ve açılış davranışı (dosyaAc srcdoc) aynen korundu.
+   v36: hub satırlarının altına "Referans video" düğmesi — TikTok resmî
+   gömüsü (embed/v2, MANIFEST'teki video ID'leri); embed.js yalnız ilk
+   açmada bir kez yüklenir, gömü yüklenemezse "TikTok'ta aç" bağlantısı
+   kalır. Yalnız hub grubunda; teslim listesine dokunulmadı. */
 var PROTO_SIMLER = ["tater.html", "bongo.html", "tater2.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "novav.html", "ocuz-abi.html"];
+/* v36: hub prototiplerinin TikTok referans videoları (MANIFEST.md'den; video ID'leri
+   indirilen en çok izlenen videolara ait). Ocuz Abi'nin referansı yok — haritada
+   olmayan simde düğme çıkmaz. */
+var PROTO_REFERANS = {
+  "tater.html": { id: "7692215357397830925", kanal: "@only.potatoes.sim" },
+  "bongo.html": { id: "7707658311578979614", kanal: "@xbongobeatsx" },
+  "zuno.html": { id: "7707273931476061473", kanal: "@zuno_clips8" },
+  "super.html": { id: "7708096371550719264", kanal: "@super_balls_3000" },
+  "splitworks.html": { id: "7709032258950253857", kanal: "@splitworks.fun" },
+  "qqbluel.html": { id: "7710050313587248415", kanal: "@qqbluel.nwvly8" },
+  "aleatorio.html": { id: "7697801479377227029", kanal: "@aleatori0.oficial" },
+  "bimball.html": { id: "7712466688880528658", kanal: "@bimball_studio" },
+  "novav.html": { id: "7711657243334266126", kanal: "@novav256" }
+};
+var TIKTOK_GOMU_YUKLU = false;
+function tiktokGomuYukle() {
+  if (TIKTOK_GOMU_YUKLU) return;
+  TIKTOK_GOMU_YUKLU = true;
+  var s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.tiktok.com/embed.js";
+  document.head.appendChild(s);
+}
 function prototipler() {
   var prodP = post("/panel/production", {}).then(function (d) {
     var simler = [];
@@ -1569,23 +1604,36 @@ function prototipler() {
       if (PROTO_SIMLER.indexOf(ad.toLowerCase()) >= 0) return;
       hubSatirlar.push({ ad: ad, yol: e.path || ("F:\\Muse\\ajanlar\\uretim\\oyun\\hub\\" + ad), boyut: girisBoyut(e), tarih: girisTarih(e), meta: null });
     });
-    function satirHtml(s) {
+    /* v36: hub satırlarında referans video düğmesi — gömü tembel yüklenir:
+       blockquote sayfada hazır durur (gömü yüklenmese bile "TikTok'ta aç"
+       bağlantısı görünür), embed.js yalnız ilk açmada bir kez yüklenir. */
+    function satirHtml(s, hubMu) {
       var alt = esc(boyutMetni(s.boyut)) + (s.tarih ? " · " + esc(yasMetni(s.tarih)) : "");
       var m = s.meta || {};
       if (m.seed) alt += " · tohum: " + esc(m.seed);
       if (m.version) alt += " · v" + esc(m.version);
-      return '<div class="proto-satir" data-yol="' + esc(s.yol) + '" data-ad="' + esc(s.ad) + '" data-boyut="' + (s.boyut == null ? "" : s.boyut) + '">' +
+      var satir = '<div class="proto-satir" data-yol="' + esc(s.yol) + '" data-ad="' + esc(s.ad) + '" data-boyut="' + (s.boyut == null ? "" : s.boyut) + '">' +
         '<div class="proto-bilgi"><div class="ad">' + esc(s.ad) + '</div><div class="alt">' + alt + "</div></div></div>";
+      if (!hubMu) return satir;
+      var ref = PROTO_REFERANS[s.ad.toLowerCase()];
+      if (!ref) return satir;
+      var videoUrl = "https://www.tiktok.com/" + ref.kanal + "/video/" + ref.id;
+      return '<div class="proto-satir-wrap">' + satir +
+        '<button class="proto-ref-dugme" data-ref="' + esc(s.ad) + '">▶ Referans video</button>' +
+        '<div class="proto-ref-kutu" data-refkutu="' + esc(s.ad) + '">' +
+        '<blockquote class="tiktok-embed" cite="' + esc(videoUrl) + '" data-video-id="' + esc(ref.id) + '" style="max-width:605px;min-width:325px;"><section><a target="_blank" title="' + esc(ref.kanal) + '" href="' + esc(videoUrl) + '">' + esc(ref.kanal) + '</a></section></blockquote>' +
+        '<a class="proto-ref-ac" target="_blank" href="' + esc(videoUrl) + '">TikTok\'ta aç ↗</a>' +
+        "</div></div>";
     }
     if (!satirlar.length && !hubSatirlar.length) {
       icerikKur("kartPrototip", '<div class="bos-metin">Henüz prototip teslimi yok.</div>');
     } else {
       var html = "";
       if (hubSatirlar.length) {
-        html += '<div class="proto-grup-baslik">En güncel (hub)</div><div class="proto-liste">' + hubSatirlar.map(satirHtml).join("") + "</div>";
+        html += '<div class="proto-grup-baslik">En güncel (hub)</div><div class="proto-liste">' + hubSatirlar.map(function (s) { return satirHtml(s, true); }).join("") + "</div>";
       }
       if (satirlar.length) {
-        html += '<div class="proto-liste"' + (hubSatirlar.length ? ' style="margin-top:14px"' : "") + ">" + satirlar.map(satirHtml).join("") + "</div>";
+        html += '<div class="proto-liste"' + (hubSatirlar.length ? ' style="margin-top:14px"' : "") + ">" + satirlar.map(function (s) { return satirHtml(s, false); }).join("") + "</div>";
       }
       icerikKur("kartPrototip", html);
     }
@@ -1598,6 +1646,18 @@ function prototipler() {
    tarayıcıda blob indirme, paneli ölü dosya simgesi (</>) sayfasıyla
    değiştiriyordu. Satırın tamamı yalnız dosyaAc'a (srcdoc) gider. */
 document.getElementById("kartPrototip").querySelector(".icerik").addEventListener("click", function (ev) {
+  /* v36: referans düğmesi simi açmaz — kutuyu açar/kapar, gömüyü tembel yükler. */
+  var dugme = ev.target.closest ? ev.target.closest(".proto-ref-dugme") : null;
+  if (dugme) {
+    var ad = dugme.getAttribute("data-ref");
+    var kutu = dugme.parentNode ? dugme.parentNode.querySelector('[data-refkutu="' + ad + '"]') : null;
+    if (kutu) {
+      var acik = kutu.classList.toggle("acik");
+      dugme.textContent = acik ? "▼ Referans video" : "▶ Referans video";
+      if (acik) tiktokGomuYukle();
+    }
+    return;
+  }
   var satir = ev.target.closest ? ev.target.closest(".proto-satir") : null;
   if (!satir || !satir.getAttribute("data-yol")) return;
   var boyut = satir.getAttribute("data-boyut");
