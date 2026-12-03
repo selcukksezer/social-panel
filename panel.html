@@ -189,6 +189,8 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
   }
   .galeri .oge img { width: 100%; height: 110px; object-fit: cover; display: block; background: #0b0d11; }
+  .galeri .oge .vid { position: relative; }
+  .galeri .oge .vid span { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.65); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
   .galeri .oge .yer { height: 110px; display: flex; align-items: center; justify-content: center;
     font-size: 26px; color: #596273; background: #0b0d11; font-family: Consolas, monospace; }
   .galeri .oge .bilgi { padding: 7px 9px; font-size: 11.5px; }
@@ -444,7 +446,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v31 · 3 Ara 2026 — Yeni görev / yeni hatalı iş rozeti: açık görev sayısı artınca başlık rozetinde "YENİ" görünür, Genel/Ajanlar sekmesi açılınca söner (B51). Önceki: v30 — Faz kartında bayatlıkta son itme tarihi görünüyor (B47/A17).</footer>
+<footer class="surum">Panel v32 · 3 Ara 2026 — Prototipler artık köprü kırpmasına takılmıyor: 11 teslim simi klasör kökünden de listeleniyor, tıklayınca panelde canlı açılıyor; video kartlarına poster önizlemesi (ilk kare + ▶) geldi. Önceki: v31 — Yeni görev / yeni hatalı iş rozetinde "YENİ" (B51).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1280,12 +1282,21 @@ var GORSEL_UZANTI = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", g
 function galeri() {
   var islerP = URETIM_KLASORLERI.map(function (k) {
     return post("/files/list", { path: k.yol }).then(function (d) {
-      var dosyalar = listeAl(d).filter(function (e) { return !girisDizinMi(e); })
+      var hepsi = listeAl(d).filter(function (e) { return !girisDizinMi(e); });
+      /* Video posterleri (v32): <ad>.poster.jpg dosyaları ayrı kart olarak
+         listelenmez; ait oldukları videonun önizlemesi olarak kullanılır. */
+      var posterler = {};
+      hepsi.forEach(function (e) {
+        var ad = girisAdi(e);
+        var m = /^(.*)\.poster\.jpg$/i.exec(ad);
+        if (m) posterler[m[1].toLowerCase()] = { yol: k.yol + "\\" + ad, boyut: girisBoyut(e) };
+      });
+      var dosyalar = hepsi.filter(function (e) { return !/\.poster\.jpg$/i.test(girisAdi(e)); })
         .sort(function (a, b) { return girisTarih(b) - girisTarih(a); })
         .slice(0, 12);
-      return { klasor: k, dosyalar: dosyalar, hata: "" };
+      return { klasor: k, dosyalar: dosyalar, posterler: posterler, hata: "" };
     }).catch(function (e) {
-      return { klasor: k, dosyalar: [], hata: hataMetni(e) };
+      return { klasor: k, dosyalar: [], posterler: {}, hata: hataMetni(e) };
     });
   });
   /* Sim tohum/sürüm bilgisi (B8): /panel/production simMeta verir; uç yoksa boş kalır.
@@ -1315,7 +1326,7 @@ function galeri() {
     var simMeta = metaSonuc.harita || {};
     var yayinTani = metaSonuc.yayinTani || "";
     var imza = JSON.stringify(sonuclar.map(function (s) {
-      return [s.klasor.yol, s.hata, s.dosyalar.map(function (e) {
+      return [s.klasor.yol, s.hata, Object.keys(s.posterler || {}).sort().join(","), s.dosyalar.map(function (e) {
         var ad = girisAdi(e);
         var m = simMeta[ad];
         return ad + "|" + girisBoyut(e) + "|" + girisTarih(e) + "|" + (m ? (m.tohum + "/" + m.surum) : "");
@@ -1339,10 +1350,19 @@ function galeri() {
         var boyut = girisBoyut(e);
         var buyuk = boyut != null && boyut > 5 * 1024 * 1024;
         var onizlemeId = "gal-oniz-" + Math.random().toString(36).slice(2, 9);
+        var videoMu = ["mp4", "mov", "mkv", "webm", "avi"].indexOf(uzanti) >= 0;
+        var poster = null;
+        if (videoMu && s.posterler) {
+          var govdeAd = ad.replace(/\.[^.]+$/, "").toLowerCase();
+          if (s.posterler[govdeAd]) poster = s.posterler[govdeAd];
+        }
         var govde;
         if (gorsel && !buyuk) {
           govde = '<img id="' + onizlemeId + '" alt="">';
           bekleyen.push({ id: onizlemeId, yol: s.klasor.yol + "\\" + ad, uzanti: uzanti });
+        } else if (poster && !(poster.boyut != null && poster.boyut > 5 * 1024 * 1024)) {
+          govde = '<div class="vid"><img id="' + onizlemeId + '" alt=""><span>▶</span></div>';
+          bekleyen.push({ id: onizlemeId, yol: poster.yol, uzanti: "jpg" });
         } else {
           govde = '<div class="yer">' + (gorsel ? "▦" : "▤") + "</div>";
         }
@@ -1464,9 +1484,16 @@ document.getElementById("kartGaleri").querySelector(".icerik").addEventListener(
 });
 document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
 
-/* ---------- Prototipler (100 madde A1–A3): /panel/production sim (HTML) dosyaları ---------- */
+/* ---------- Prototipler (100 madde A1–A3): sim (HTML) dosyaları ----------
+   v32 düzeltmesi: /panel/production uretim\oyun'u en yeni 200 dosyayla
+   kırpıyor (toplam 22.685) — teslim simleri o listeye hiç düşmediği için
+   bölüm "Henüz prototip teslimi yok" diyordu. Yedek kaynak: /files/list
+   ile klasör kökü; kapsama listesindeki 11 teslim simi adıyla eşleşir,
+   köprünün sim olarak işaretledikleri de eklenir. Satıra tıklayınca
+   dosyaAc simi panel içinde canlı açar (HTML srcdoc yolu). */
+var PROTO_SIMLER = ["tater.html", "bongo.html", "tater2.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "novav.html", "ocuz-abi.html"];
 function prototipler() {
-  return post("/panel/production", {}).then(function (d) {
+  var prodP = post("/panel/production", {}).then(function (d) {
     var simler = [];
     ((d && d.areas) || []).forEach(function (a) {
       (a.files || []).forEach(function (f) {
@@ -1474,18 +1501,41 @@ function prototipler() {
         if (f.kind === "sim" && (uzanti === ".html" || uzanti === ".htm")) simler.push(f);
       });
     });
-    simler.sort(function (a, b) { return girisTarih(b) - girisTarih(a); });
-    if (!simler.length) {
+    return simler;
+  }).catch(function () { return []; });
+  var listeP = post("/files/list", { path: "F:\\Muse\\ajanlar\\uretim\\oyun" }).then(function (d) {
+    return listeAl(d).filter(function (e) { return !girisDizinMi(e); });
+  }).catch(function () { return []; });
+  return Promise.all([prodP, listeP]).then(function (r) {
+    var prodSimler = r[0], kok = r[1];
+    var kokHarita = {};
+    kok.forEach(function (e) { kokHarita[girisAdi(e).toLowerCase()] = e; });
+    var metaHarita = {};
+    prodSimler.forEach(function (f) { if (f.simMeta) metaHarita[girisAdi(f).toLowerCase()] = f.simMeta; });
+    var gorulen = {};
+    var satirlar = [];
+    PROTO_SIMLER.forEach(function (ad) {
+      var e = kokHarita[ad];
+      if (!e) return;
+      gorulen[ad] = true;
+      satirlar.push({ ad: ad, yol: e.path || ("F:\\Muse\\ajanlar\\uretim\\oyun\\" + ad), boyut: girisBoyut(e), tarih: girisTarih(e), meta: metaHarita[ad] || null });
+    });
+    prodSimler.forEach(function (f) {
+      var ad = girisAdi(f);
+      if (!ad || gorulen[ad.toLowerCase()]) return;
+      gorulen[ad.toLowerCase()] = true;
+      satirlar.push({ ad: ad, yol: f.path || "", boyut: girisBoyut(f), tarih: girisTarih(f), meta: f.simMeta || null });
+    });
+    if (!satirlar.length) {
       icerikKur("kartPrototip", '<div class="bos-metin">Henüz prototip teslimi yok.</div>');
     } else {
-      var html = '<div class="proto-liste">' + simler.map(function (f) {
-        var ad = girisAdi(f);
-        var boyut = girisBoyut(f);
-        var alt = esc(boyutMetni(boyut)) + (girisTarih(f) ? " · " + esc(yasMetni(girisTarih(f))) : "");
-        var m = f.simMeta || {};
+      var html = '<div class="proto-liste">' + satirlar.map(function (s) {
+        var alt = esc(boyutMetni(s.boyut)) + (s.tarih ? " · " + esc(yasMetni(s.tarih)) : "");
+        var m = s.meta || {};
         if (m.seed) alt += " · tohum: " + esc(m.seed);
-        return '<div class="proto-satir" data-yol="' + esc(f.path || "") + '" data-ad="' + esc(ad) + '" data-boyut="' + (boyut == null ? "" : boyut) + '">' +
-          '<div class="proto-bilgi"><div class="ad">' + esc(ad) + '</div><div class="alt">' + alt + "</div></div>" +
+        if (m.version) alt += " · v" + esc(m.version);
+        return '<div class="proto-satir" data-yol="' + esc(s.yol) + '" data-ad="' + esc(s.ad) + '" data-boyut="' + (s.boyut == null ? "" : s.boyut) + '">' +
+          '<div class="proto-bilgi"><div class="ad">' + esc(s.ad) + '</div><div class="alt">' + alt + "</div></div>" +
           '<button type="button" class="proto-indir">İndir</button></div>';
       }).join("") + "</div>";
       icerikKur("kartPrototip", html);
