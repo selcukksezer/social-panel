@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v30 · 3 Ara 2026 — Faz kartında bayatlıkta son itme tarihi görünüyor (B47/A17). Önceki: v29 — Kota kartında yüzde artık gerçek değeri gösteriyor, %100 tavanı kalktı (B76).</footer>
+<footer class="surum">Panel v31 · 3 Ara 2026 — Yeni görev / yeni hatalı iş rozeti: açık görev sayısı artınca başlık rozetinde "YENİ" görünür, Genel/Ajanlar sekmesi açılınca söner (B51). Önceki: v30 — Faz kartında bayatlıkta son itme tarihi görünüyor (B47/A17).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -924,6 +924,7 @@ function isler() {
       var t = j.startedAt ? Date.parse(j.startedAt) : NaN;
       return j.exitCode === 1 && !isNaN(t) && t >= gunBas;
     }).length;
+    SON_HATALI = hataliSonSaat; yeniHesapla(); rozetYenile(); /* B51: yeni hatalı iş rozete düşer */
     var html = '<div class="kv"><span class="k">Toplam iş</span><span class="v"><span class="big">' + liste.length + "</span></span></div>" +
       '<div class="kv"><span class="k">Bugün hatalı iş</span><span class="v">' +
       (hataliSonSaat > 0
@@ -1008,17 +1009,49 @@ function kalpAtisi(klasor) {
     return rapor ? girisTarih(rapor) : 0;
   });
 }
-function baslikRozetGuncelle(toplam) {
+/* ---------- B51: yeni görev / yeni hatalı iş rozeti ---------- */
+var SON_ACIK = 0, SON_HATALI = -1, YENI_VAR = false;
+function bugunAnahtar() {
+  var d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function gorulenOku() {
+  try {
+    var g = JSON.parse(localStorage.getItem("panelGorulen") || "null");
+    if (g && typeof g.acik === "number" && typeof g.hatali === "number") {
+      if (g.gun !== bugunAnahtar()) g.hatali = 0; /* hatalı sayısı güne göre */
+      return g;
+    }
+  } catch (e) {}
+  return null;
+}
+function gorulenYaz() {
+  try { localStorage.setItem("panelGorulen", JSON.stringify({ acik: SON_ACIK, hatali: SON_HATALI < 0 ? 0 : SON_HATALI, gun: bugunAnahtar() })); } catch (e) {}
+}
+function yeniHesapla() {
+  var g = gorulenOku();
+  if (!g) { YENI_VAR = false; return; } /* taban yoksa yeni sayılmaz; taban yenile() bitiminde yazılır */
+  YENI_VAR = (SON_ACIK > g.acik) || (SON_HATALI >= 0 && SON_HATALI > g.hatali);
+}
+function tabanYaz() {
+  if (!gorulenOku() && SON_HATALI >= 0) gorulenYaz();
+}
+function rozetYenile() {
   var r = document.getElementById("baslikRozet");
-  var baslik = toplam > 0 ? "(" + toplam + ") Muse Kontrol Paneli" : "Muse Kontrol Paneli";
+  var baslik = SON_ACIK > 0 ? "(" + SON_ACIK + (YENI_VAR ? " · YENİ" : "") + ") Muse Kontrol Paneli" : "Muse Kontrol Paneli";
   if (document.title !== baslik) document.title = baslik;
-  if (toplam > 0) {
+  if (SON_ACIK > 0) {
     r.style.display = "inline-block";
-    var metin = toplam + " görev açık";
+    var metin = SON_ACIK + " görev açık" + (YENI_VAR ? " · YENİ" : "");
     if (r.textContent !== metin) r.textContent = metin;
   } else {
     r.style.display = "none";
   }
+}
+function baslikRozetGuncelle(toplam) {
+  SON_ACIK = toplam;
+  yeniHesapla();
+  rozetYenile();
 }
 function ajanlar() {
   return post("/files/read-text", { path: AJANLAR_YOL + "\\ROLLER.md" }).then(function (d) {
@@ -1505,7 +1538,11 @@ function sekmeGoster(ad) {
 }
 document.getElementById("sekmeler").addEventListener("click", function (ev) {
   var b = ev.target.closest ? ev.target.closest("button[data-sekme]") : null;
-  if (b) sekmeGoster(b.getAttribute("data-sekme"));
+  if (b) {
+    var ad = b.getAttribute("data-sekme");
+    sekmeGoster(ad);
+    if (ad === "genel" || ad === "ajanlar") { gorulenYaz(); YENI_VAR = false; rozetYenile(); } /* B51: görüldü, YENİ söner */
+  }
 });
 (function () {
   var kayitli = null;
@@ -1995,6 +2032,7 @@ function yenile() {
     baslikRozetGuncelle(0);
   }
   Promise.all(gorevler).then(function () {
+    tabanYaz(); /* B51: ilk açılış tabanı (açık + hatalı) burada yazılır */
     var d = new Date();
     var el = document.getElementById("sonYenileme");
     var metin = "Son yenileme: " + d.toLocaleTimeString("tr-TR");
