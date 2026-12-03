@@ -444,7 +444,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v29 · 3 Ara 2026 — Kota kartında yüzde artık gerçek değeri gösteriyor, %100 tavanı kalktı (B76). Önceki: v28 — Yayın verisi yoksa galeride tanı satırı görünüyor.</footer>
+<footer class="surum">Panel v30 · 3 Ara 2026 — Faz kartında bayatlıkta son itme tarihi görünüyor (B47/A17). Önceki: v29 — Kota kartında yüzde artık gerçek değeri gösteriyor, %100 tavanı kalktı (B76).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1086,6 +1086,7 @@ function fazlar() {
       '<div class="faz-satir">' +
       "<span>kaynak: " + esc(f.source || "dosya") + "</span>" +
       "<span>yaş: " + (yasDk == null ? "—" : (yasDk < 1 ? "1 dk altı" : Math.round(yasDk) + " dk")) + "</span>" +
+      (f.updatedAt ? "<span>son itme: " + esc(zamanMetni(Date.parse(f.updatedAt))) + "</span>" : "") +
       (bayat ? '<span class="rozet sari">bayat — 30 dk geçti</span>' : "") +
       (f.note ? "<span>" + esc(f.note) + "</span>" : "") +
       "</div>" +
