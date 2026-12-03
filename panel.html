@@ -302,6 +302,13 @@
     body { padding: 16px 14px 36px; }
     .tokenbox input { width: 100%; }
     .tokenbox { flex: 1 1 100%; }
+    /* B48 (v35): telefonda kartlar tek sütun — .grid'in 340px min.
+       genişliği dar ekranda yatay taşma yapıyordu; perf kartı en üste
+       alınır (bekleyen sayısı zaten başlık rozetinde görünür). */
+    .grid, .posta-grid, .ajan-grid { grid-template-columns: 1fr; }
+    .card { padding: 14px 16px; min-height: 0; }
+    #kartPerf { order: -1; }
+    header h1 { font-size: 18px; }
   }
 </style>
 </head>
@@ -447,7 +454,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v34 · 3 Ara 2026 — Prototipler'e "En güncel (hub)" grubu eklendi: hub'ın düzelttiği simler uretim\oyun\hub klasöründen ayrı grupta, üstte listeleniyor; teslim listesi (11) aynen korundu, açılış yolu aynı (panel içi srcdoc). Önceki: v33 — iPhone düzeltmesi (blob "İndir" düğmesi kaldırıldı, açılış yalnız srcdoc).</footer>
+<footer class="surum">Panel v35 · 3 Ara 2026 — B48 telefon görünümü: dar ekranda kartlar tek sütun (340px min. taşması bitti), perf kartı en üstte. Önceki: v34 — Prototipler'e "En güncel (hub)" grubu eklendi.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
