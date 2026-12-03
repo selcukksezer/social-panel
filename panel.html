@@ -199,6 +199,7 @@
   .galeri .oge { cursor: pointer; }
   .galeri .oge:active { transform: scale(.98); }
   .proto-liste { display: flex; flex-direction: column; gap: 8px; }
+  .proto-grup-baslik { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #aeb8c6; margin: 2px 0 8px; }
   .proto-satir { display: flex; align-items: center; gap: 10px; background: #11141a; border: 1px solid #262c3a; border-radius: 10px; padding: 9px 11px; cursor: pointer; }
   .proto-satir:active { transform: scale(.99); }
   .proto-bilgi { flex: 1; min-width: 0; }
@@ -446,7 +447,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v33 · 3 Ara 2026 — iPhone düzeltmesi: prototip satırlarındaki blob "İndir" düğmesi kaldırıldı (iOS uygulama içi tarayıcıda ölü dosya simgesi sayfasına düşürüyordu); simler yalnız panel içi srcdoc ile açılıyor, adı uzantısız gelen HTML de içerik koklamayla tanınıyor. Önceki: v32 — 11 teslim simi kökten listeleniyor + video poster önizlemeleri.</footer>
+<footer class="surum">Panel v34 · 3 Ara 2026 — Prototipler'e "En güncel (hub)" grubu eklendi: hub'ın düzelttiği simler uretim\oyun\hub klasöründen ayrı grupta, üstte listeleniyor; teslim listesi (11) aynen korundu, açılış yolu aynı (panel içi srcdoc). Önceki: v33 — iPhone düzeltmesi (blob "İndir" düğmesi kaldırıldı, açılış yalnız srcdoc).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1502,7 +1503,11 @@ document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
    köprünün sim olarak işaretledikleri de eklenir. Satıra tıklayınca
    dosyaAc simi panel içinde canlı açar (HTML srcdoc yolu).
    v33: satırlardaki blob "İndir" düğmesi kaldırıldı (iOS'ta ölü dosya
-   simgesi sayfasına düşürüyordu); açılış yolu yalnız srcdoc. */
+   simgesi sayfasına düşürüyordu); açılış yolu yalnız srcdoc.
+   v34: ikinci grup "En güncel (hub)" — hub'ın düzelttiği simler
+   uretim\oyun\hub klasöründe teslim adlarıyla durur; /files/list ile
+   çekilir, teslim listesinin ÜSTÜNDE ayrı grup olarak listelenir.
+   Teslim listesi ve açılış davranışı (dosyaAc srcdoc) aynen korundu. */
 var PROTO_SIMLER = ["tater.html", "bongo.html", "tater2.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "novav.html", "ocuz-abi.html"];
 function prototipler() {
   var prodP = post("/panel/production", {}).then(function (d) {
@@ -1518,8 +1523,11 @@ function prototipler() {
   var listeP = post("/files/list", { path: "F:\\Muse\\ajanlar\\uretim\\oyun" }).then(function (d) {
     return listeAl(d).filter(function (e) { return !girisDizinMi(e); });
   }).catch(function () { return []; });
-  return Promise.all([prodP, listeP]).then(function (r) {
-    var prodSimler = r[0], kok = r[1];
+  var hubP = post("/files/list", { path: "F:\\Muse\\ajanlar\\uretim\\oyun\\hub" }).then(function (d) {
+    return listeAl(d).filter(function (e) { return !girisDizinMi(e); });
+  }).catch(function () { return []; });
+  return Promise.all([prodP, listeP, hubP]).then(function (r) {
+    var prodSimler = r[0], kok = r[1], hub = r[2];
     var kokHarita = {};
     kok.forEach(function (e) { kokHarita[girisAdi(e).toLowerCase()] = e; });
     var metaHarita = {};
@@ -1538,17 +1546,40 @@ function prototipler() {
       gorulen[ad.toLowerCase()] = true;
       satirlar.push({ ad: ad, yol: f.path || "", boyut: girisBoyut(f), tarih: girisTarih(f), meta: f.simMeta || null });
     });
-    if (!satirlar.length) {
+    /* v34: hub grubu satırları — teslim adlarıyla aynı sıra; listede
+       olup PROTO_SIMLER dışında kalan .html dosyaları da eklenir. */
+    var hubHarita = {};
+    hub.forEach(function (e) { hubHarita[girisAdi(e).toLowerCase()] = e; });
+    var hubSatirlar = [];
+    PROTO_SIMLER.forEach(function (ad) {
+      var e = hubHarita[ad];
+      if (!e) return;
+      hubSatirlar.push({ ad: ad, yol: e.path || ("F:\\Muse\\ajanlar\\uretim\\oyun\\hub\\" + ad), boyut: girisBoyut(e), tarih: girisTarih(e), meta: null });
+    });
+    hub.forEach(function (e) {
+      var ad = girisAdi(e);
+      if (!ad || !/\.html?$/i.test(ad)) return;
+      if (PROTO_SIMLER.indexOf(ad.toLowerCase()) >= 0) return;
+      hubSatirlar.push({ ad: ad, yol: e.path || ("F:\\Muse\\ajanlar\\uretim\\oyun\\hub\\" + ad), boyut: girisBoyut(e), tarih: girisTarih(e), meta: null });
+    });
+    function satirHtml(s) {
+      var alt = esc(boyutMetni(s.boyut)) + (s.tarih ? " · " + esc(yasMetni(s.tarih)) : "");
+      var m = s.meta || {};
+      if (m.seed) alt += " · tohum: " + esc(m.seed);
+      if (m.version) alt += " · v" + esc(m.version);
+      return '<div class="proto-satir" data-yol="' + esc(s.yol) + '" data-ad="' + esc(s.ad) + '" data-boyut="' + (s.boyut == null ? "" : s.boyut) + '">' +
+        '<div class="proto-bilgi"><div class="ad">' + esc(s.ad) + '</div><div class="alt">' + alt + "</div></div></div>";
+    }
+    if (!satirlar.length && !hubSatirlar.length) {
       icerikKur("kartPrototip", '<div class="bos-metin">Henüz prototip teslimi yok.</div>');
     } else {
-      var html = '<div class="proto-liste">' + satirlar.map(function (s) {
-        var alt = esc(boyutMetni(s.boyut)) + (s.tarih ? " · " + esc(yasMetni(s.tarih)) : "");
-        var m = s.meta || {};
-        if (m.seed) alt += " · tohum: " + esc(m.seed);
-        if (m.version) alt += " · v" + esc(m.version);
-        return '<div class="proto-satir" data-yol="' + esc(s.yol) + '" data-ad="' + esc(s.ad) + '" data-boyut="' + (s.boyut == null ? "" : s.boyut) + '">' +
-          '<div class="proto-bilgi"><div class="ad">' + esc(s.ad) + '</div><div class="alt">' + alt + "</div></div></div>";
-      }).join("") + "</div>";
+      var html = "";
+      if (hubSatirlar.length) {
+        html += '<div class="proto-grup-baslik">En güncel (hub)</div><div class="proto-liste">' + hubSatirlar.map(satirHtml).join("") + "</div>";
+      }
+      if (satirlar.length) {
+        html += '<div class="proto-liste"' + (hubSatirlar.length ? ' style="margin-top:14px"' : "") + ">" + satirlar.map(satirHtml).join("") + "</div>";
+      }
       icerikKur("kartPrototip", html);
     }
     document.getElementById("noktaPrototip").className = "dot ok";
