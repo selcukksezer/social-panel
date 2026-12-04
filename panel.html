@@ -467,7 +467,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v39.1 · 4 Ara 2026 — "Tam raporu aç" düzeltmesi + özet taşma düzeltmesi (uzun token artık kart içinde sarılıyor). Önceki: v39 — Yoklama uyumu: paylaşılan özet/üretim çağrıları, sohbet sayfalaması, ajan kartlarında limit ve rapor özeti.</footer>
+<footer class="surum">Panel v39.2 · 4 Ara 2026 — Tam rapor canlı tazeleme: açık tam rapor her yenilemede tazelenir, kutu kapanmaz ve kaydırma korunur. Önceki: v39.1 — "Tam raporu aç" düzeltmesi + özet taşma düzeltmesi (uzun token artık kart içinde sarılıyor).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1103,8 +1103,13 @@ function baslikRozetGuncelle(toplam) {
   rozetYenile();
 }
 /* P6-38 düzeltmesi (v38-fix): açık tam-rapor durumu kutu bazında saklanır.
-   15 sn yenilemesi kartları baştan kurduğu için genişleme burada geri yüklenir. */
+   15 sn yenilemesi kartları baştan kurduğu için genişleme burada geri yüklenir.
+   v39.2 adayı: açık rapor her tikte full=1 ile tazelenir (raporTazele) —
+   anlık görüntü değil, canlı metin; kutu açık kalır, kaydırma korunur.
+   Kaydırma kartın 15 sn'de bir baştan kurulmasında da kaybolmasın diye
+   <pre> kaydırma konumu RAPOR_SCROLL'da tutulur, kurulumdan sonra geri yüklenir. */
 var ACIK_RAPOR = {};
+var RAPOR_SCROLL = {};
 function ajanKartHtml(a, veri) {
   var kalp = veri.kalp || 0;
   var sessizMs = kalp ? (Date.now() - kalp) : Infinity;
@@ -1185,6 +1190,8 @@ function ajanlar() {
       icerikKur("kartAjanlar", '<div class="ajan-grid">' + kartlar.join("") + "</div>");
       baslikRozetGuncelle(toplamAcik);
       document.getElementById("noktaAjanlar").className = "dot ok";
+      raporTazele(); /* v39.2: açık tam raporlar her tikte canlı tazelenir */
+      raporKaydirmaGeriYukle(); /* v39.2: kurulumda kaybolan <pre> kaydırması geri yüklenir */
     }).catch(function () {
       /* yedek: eski dosya taraması (agents ucu yoksa) */
       var toplamAcik = 0;
@@ -1217,7 +1224,7 @@ document.getElementById("kartAjanlar").querySelector(".icerik").addEventListener
   if (!pre) return;
   var kutu = b.getAttribute("data-rapor-kutu");
   var anahtar = String(kutu).toLowerCase();
-  if (pre.style.display !== "none") { pre.style.display = "none"; b.textContent = "Tam raporu aç"; delete ACIK_RAPOR[anahtar]; return; }
+  if (pre.style.display !== "none") { pre.style.display = "none"; b.textContent = "Tam raporu aç"; delete ACIK_RAPOR[anahtar]; delete RAPOR_SCROLL[anahtar]; return; }
   if (pre.textContent) { pre.style.display = "block"; b.textContent = "Tam raporu gizle"; ACIK_RAPOR[anahtar] = pre.textContent; return; }
   b.disabled = true; b.textContent = "Yükleniyor…";
   post("/panel/agents?box=" + encodeURIComponent(kutu) + "&full=1&limit=1", {}).then(function (d) {
@@ -1233,6 +1240,70 @@ document.getElementById("kartAjanlar").querySelector(".icerik").addEventListener
     }
   }).catch(function () { b.disabled = false; b.textContent = "Tam raporu aç"; });
 });
+
+/* v39.2 adayı: açık tam rapor canlı tazeleme.
+   ajanlar() her tikte kartları kurar; ACIK_RAPOR'daki metin o anın görüntüsüdür.
+   Bu işlev açık her kutunun tam raporunu full=1 ile yeniden çeker, ACIK_RAPOR'u
+   ve ekrandaki <pre>'yi günceller — kartları baştan kurmaz, kutuyu kapatmaz.
+   Kaydırma korunur: kullanıcı en alttaysa en altta kalır, değilse aynı pikselde. */
+var TAZELEME_YOLDA = {};
+function raporTazele() {
+  var acik = Object.keys(ACIK_RAPOR);
+  if (!acik.length) return;
+  var dugmeler = document.querySelectorAll("#kartAjanlar [data-rapor-kutu]");
+  var bulunan = {};
+  for (var i = 0; i < dugmeler.length; i++) {
+    var k = String(dugmeler[i].getAttribute("data-rapor-kutu") || "").toLowerCase();
+    if (k) bulunan[k] = dugmeler[i];
+  }
+  acik.forEach(function (anahtar) {
+    var b = bulunan[anahtar];
+    if (!b) return; /* kart bu tikte rapor düğmesi çizmiyor (uç yok / özet yok): durum kalsın */
+    if (b.textContent !== "Tam raporu gizle") { delete ACIK_RAPOR[anahtar]; delete RAPOR_SCROLL[anahtar]; return; }
+    if (TAZELEME_YOLDA[anahtar]) return;
+    TAZELEME_YOLDA[anahtar] = true;
+    var kutu = b.getAttribute("data-rapor-kutu");
+    post("/panel/agents?box=" + encodeURIComponent(kutu) + "&full=1&limit=1", {}).then(function (d) {
+      var liste = (d && d.agents) || [];
+      var a = liste.filter(function (x) { return x && String(x.box).toLowerCase() === anahtar; })[0] || liste[0];
+      var metin = (a && a.statusReport && a.statusReport.text) || "";
+      delete TAZELEME_YOLDA[anahtar];
+      if (!metin) return;
+      if (!(anahtar in ACIK_RAPOR)) return; /* arada kapatıldı */
+      ACIK_RAPOR[anahtar] = metin;
+      var pre = (b.isConnected && b.parentNode) ? b.parentNode.querySelector(".rapor-tam") : null;
+      if (pre && pre.style.display !== "none" && pre.textContent !== metin) {
+        var altta = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4;
+        var st = pre.scrollTop;
+        pre.textContent = metin;
+        pre.scrollTop = altta ? pre.scrollHeight : Math.min(st, Math.max(0, pre.scrollHeight - pre.clientHeight));
+      }
+    }).catch(function () { delete TAZELEME_YOLDA[anahtar]; });
+  });
+}
+/* v39.2: <pre> kaydırma konumu kart kurulumunda kaybolur (innerHTML yenilenir).
+   Kaydırma olayı yakalanıp RAPOR_SCROLL'a yazılır; her kurulumdan sonra geri yüklenir. */
+document.getElementById("kartAjanlar").querySelector(".icerik").addEventListener("scroll", function (ev) {
+  var pre = ev.target;
+  if (!pre || !pre.classList || !pre.classList.contains("rapor-tam")) return;
+  var b = pre.parentNode ? pre.parentNode.querySelector("[data-rapor-kutu]") : null;
+  if (!b) return;
+  var anahtar = String(b.getAttribute("data-rapor-kutu") || "").toLowerCase();
+  if (!anahtar || !(anahtar in ACIK_RAPOR)) return;
+  RAPOR_SCROLL[anahtar] = { top: pre.scrollTop, altta: pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 4 };
+}, true);
+function raporKaydirmaGeriYukle() {
+  var dugmeler = document.querySelectorAll("#kartAjanlar [data-rapor-kutu]");
+  for (var i = 0; i < dugmeler.length; i++) {
+    var b = dugmeler[i];
+    var anahtar = String(b.getAttribute("data-rapor-kutu") || "").toLowerCase();
+    var kayit = RAPOR_SCROLL[anahtar];
+    if (!kayit) continue;
+    var pre = b.parentNode ? b.parentNode.querySelector(".rapor-tam") : null;
+    if (!pre || pre.style.display === "none") continue;
+    pre.scrollTop = kayit.altta ? pre.scrollHeight : Math.min(kayit.top, Math.max(0, pre.scrollHeight - pre.clientHeight));
+  }
+}
 
 /* ---------- 300 faz ilerlemesi (B5 + Hisar #18 + B14) ---------- */
 function fazlar() {
