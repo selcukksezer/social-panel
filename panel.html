@@ -107,6 +107,7 @@
   .kv { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 14px; }
   .kv .k { color: #8b93a3; flex: none; }
   .kv .v { text-align: right; word-break: break-word; }
+  .kv.ihmal { background: rgba(185, 28, 28, .14); border-radius: 6px; padding-left: 8px; padding-right: 8px; }
   .mono { font-family: Consolas, "Cascadia Mono", monospace; }
   .big { font-size: 26px; font-weight: 700; font-family: Consolas, monospace; }
   .sub { font-size: 12px; color: #7c8594; margin-top: 2px; }
@@ -364,6 +365,11 @@
 </nav>
 
 <div class="grid sekme-sayfa" data-sayfa="genel">
+  <div class="card wide" id="kartCanlilik">
+    <h2><span class="dot" id="noktaCanlilik"></span>Ajan Canlılığı — Sıfır İhmal</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card" id="kartBilgisayar">
     <h2><span class="dot" id="noktaBilgisayar"></span>Bilgisayar</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
@@ -467,7 +473,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v39.2 · 4 Ara 2026 — Tam rapor canlı tazeleme: açık tam rapor her yenilemede tazelenir, kutu kapanmaz ve kaydırma korunur. Önceki: v39.1 — "Tam raporu aç" düzeltmesi + özet taşma düzeltmesi (uzun token artık kart içinde sarılıyor).</footer>
+<footer class="surum">Panel v40 · 4 Ara 2026 — Sıfır İhmal: Genel sekmesine Ajan Canlılığı kartı eklendi — her ajanın durum raporu yaşı, 30 dk'yı aşan kırmızı İHMAL rozetiyle; köprü + Tailscale hat durumu aynı kartta. Önceki: v39.2 — tam rapor canlı tazeleme (açık rapor her yenilemede tazelenir, kutu kapanmaz, kaydırma korunur).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1432,6 +1438,74 @@ document.getElementById("kartLgs").querySelector(".icerik").addEventListener("cl
   lgs();
 });
 
+/* ---------- Sıfır İhmal: ajan canlılığı (v40, kullanıcı emri 4 Ara 23:35) ----------
+   Kaynak: /panel/summary agents[].statusReport (exists / updatedAt /
+   ageMinutes). Eşik 30 dk: aktif ajan durum raporunu en geç 30 dk'da
+   bir tazeler; aşan kırmızı İHMAL rozeti + süre alır. ageMinutes köprüde
+   generatedAt anında hesaplanır, panel o andan beri geçen süreyi ekler.
+   Veri yoksa uydurma değer gösterilmez — "veri yok" yazılır.
+   Hat bölümü: köprü erişilebilirliği summary.bridge'den; Tailscale
+   cihaz sayısı summary'de alan belirirse okunur (köprü tarafı
+   videocu'da, görev 20261204-2336), yoksa "veri yok" kalır. */
+var IHMAL_ESIK_DK = 30;
+function tailscaleMetni(d) {
+  var ts = d.tailscale || d.tailscaleStatus || null;
+  if (!ts) return '<span class="rozet gri">veri yok</span> cihaz sayısı köprü alanıyla gelecek';
+  var sayi = null;
+  if (typeof ts.online === "number") sayi = ts.online;
+  else if (typeof ts.onlineDevices === "number") sayi = ts.onlineDevices;
+  else if (typeof ts.onlineCount === "number") sayi = ts.onlineCount;
+  else if (typeof ts.peersOnline === "number") sayi = ts.peersOnline;
+  else if (Array.isArray(ts.peers)) sayi = ts.peers.filter(function (p) { return p && (p.online === true || p.Online === true); }).length;
+  if (sayi === null) return '<span class="rozet gri">veri yok</span>';
+  var toplam = (typeof ts.total === "number") ? ts.total : (Array.isArray(ts.peers) ? ts.peers.length : null);
+  return "<b>" + sayi + (toplam !== null ? " / " + toplam : "") + "</b> cihaz çevrimiçi";
+}
+function canlilik() {
+  return ozetAl().then(function (d) {
+    d = d || {};
+    var liste = Array.isArray(d.agents) ? d.agents : [];
+    var uretimZamani = d.generatedAt ? Date.parse(d.generatedAt) : 0;
+    var gecenDk = uretimZamani ? Math.max(0, (Date.now() - uretimZamani) / 60000) : 0;
+    var ihmalVar = false, veriYokVar = false;
+    var satirlar;
+    if (!liste.length) {
+      veriYokVar = true;
+      satirlar = ['<div class="kv"><span class="k">Ajanlar</span><span class="v"><span class="rozet gri">veri yok</span></span></div>'];
+    } else {
+      satirlar = liste.map(function (a) {
+        var ad = a.name || a.box || "?";
+        var baslik = esc(ad) + ' <span class="rol">kutu: ' + esc(a.box || "") + "</span>";
+        var sr = a.statusReport || null;
+        var yasDk = null;
+        if (sr && sr.exists !== false) {
+          if (typeof sr.ageMinutes === "number" && !isNaN(sr.ageMinutes)) yasDk = sr.ageMinutes + gecenDk;
+          else if (sr.updatedAt) { var t = Date.parse(sr.updatedAt); if (t) yasDk = Math.max(0, (Date.now() - t) / 60000); }
+        }
+        if (yasDk === null) {
+          veriYokVar = true;
+          return '<div class="kv"><span class="k">' + baslik + '</span><span class="v"><span class="rozet gri">veri yok</span> durum raporu bulunamadı</span></div>';
+        }
+        var sure = sureMetni(Math.round(yasDk * 60000));
+        if (yasDk > IHMAL_ESIK_DK) {
+          ihmalVar = true;
+          return '<div class="kv ihmal"><span class="k">' + baslik + '</span><span class="v"><span class="rozet kirmizi">İHMAL</span> son rapor: ' + esc(sure) + " önce</span></div>";
+        }
+        return '<div class="kv"><span class="k">' + baslik + '</span><span class="v"><span class="rozet yesil">canlı</span> son rapor: ' + esc(sure) + " önce</span></div>";
+      });
+    }
+    var b = d.bridge || {};
+    var kopruMetin = b.running ? (b.paused ? "duraklatıldı" : "erişilebilir") : "yanıt var ama çalışmıyor";
+    var hat = '<div class="kv"><span class="k">Köprü</span><span class="v">' + esc(kopruMetin) +
+      (b.version ? " · v" + esc(b.version) : "") + (b.computer ? " · " + esc(b.computer) : "") + "</span></div>";
+    hat += '<div class="kv"><span class="k">Tailscale hattı</span><span class="v">' + tailscaleMetni(d) + "</span></div>";
+    var html = satirlar.join("") + '<div class="bolum-baslik">Hat</div>' + hat +
+      '<div class="sub">Eşik: ' + IHMAL_ESIK_DK + " dk — aktif ajan durum raporunu en geç " + IHMAL_ESIK_DK + " dakikada bir tazeler; aşan İHMAL sayılır.</div>";
+    icerikKur("kartCanlilik", html);
+    document.getElementById("noktaCanlilik").className = "dot " + (ihmalVar ? "bad" : (veriYokVar ? "warn" : "ok"));
+  }).catch(function (e) { kartHata("kartCanlilik", "noktaCanlilik", e); });
+}
+
 /* ---------- PC kilidi (B22: /panel/summary'deki pcLock, yalnız gösterim) ---------- */
 function kilit() {
   return ozetAl().then(function (d) {
@@ -2386,8 +2460,9 @@ function yenile() {
   _ozetP = null; _uretimP = null; /* P6-37: her döngü taze özet/üretim çeker, döngü içi kartlar paylaşır */
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri(), prototipler());
+    gorevler.push(canlilik(), bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri(), prototipler());
   } else {
+    icerikKur("kartCanlilik", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartAjanlar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
