@@ -467,7 +467,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v38 · 4 Ara 2026 — Yoklama uyumu: paylaşılan özet/üretim çağrıları, sohbet sayfalaması, ajan kartlarında limit ve rapor özeti (15 sn döngü yükü azaldı). Önceki: v37 — Galeri sim bilgisi tam yolla eşleştiriliyor (aynı adlı kopyalar birbirinin sürüm/tohumunu ezmiyor).</footer>
+<footer class="surum">Panel v39 · 4 Ara 2026 — "Tam raporu aç" 15 sn yenilemede kapanma düzeltildi (açık rapor durumu kutu bazında saklanıyor). Önceki: v38 — Yoklama uyumu: paylaşılan özet/üretim çağrıları, sohbet sayfalaması, ajan kartlarında limit ve rapor özeti.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1102,6 +1102,9 @@ function baslikRozetGuncelle(toplam) {
   yeniHesapla();
   rozetYenile();
 }
+/* P6-38 düzeltmesi (v38-fix): açık tam-rapor durumu kutu bazında saklanır.
+   15 sn yenilemesi kartları baştan kurduğu için genişleme burada geri yüklenir. */
+var ACIK_RAPOR = {};
 function ajanKartHtml(a, veri) {
   var kalp = veri.kalp || 0;
   var sessizMs = kalp ? (Date.now() - kalp) : Infinity;
@@ -1118,8 +1121,14 @@ function ajanKartHtml(a, veri) {
     if (ozet.length > 180) ozet = ozet.slice(0, 180) + "…";
     govde += '<div class="rapor-ozet">son rapor: ' + esc(ozet) + "</div>";
     if (veri.truncated) {
-      govde += '<button type="button" class="rapor-dugme" data-rapor-kutu="' + esc(a.kutu) + '">Tam raporu aç</button>' +
-        '<pre class="belge-metin rapor-tam" style="display:none"></pre>';
+      var acikMetin = ACIK_RAPOR[String(a.kutu).toLowerCase()];
+      if (acikMetin) {
+        govde += '<button type="button" class="rapor-dugme" data-rapor-kutu="' + esc(a.kutu) + '">Tam raporu gizle</button>' +
+          '<pre class="belge-metin rapor-tam" style="display:block">' + esc(acikMetin) + '</pre>';
+      } else {
+        govde += '<button type="button" class="rapor-dugme" data-rapor-kutu="' + esc(a.kutu) + '">Tam raporu aç</button>' +
+          '<pre class="belge-metin rapor-tam" style="display:none"></pre>';
+      }
     }
   }
   return '<div class="ajan"><div class="ust">' +
@@ -1198,21 +1207,30 @@ function ajanlar() {
     });
   }).catch(function (e) { kartHata("kartAjanlar", "noktaAjanlar", e); });
 }
-/* P6-38: tam rapor yalnız istendiğinde full=1 ile çekilir. */
+/* P6-38: tam rapor yalnız istendiğinde full=1 ile çekilir.
+   Açık rapor ACIK_RAPOR'da tutulur; yenileme araya girip düğüm koparsa
+   fetch dönünce kartlar durumla birlikte baştan kurulur. */
 document.getElementById("kartAjanlar").querySelector(".icerik").addEventListener("click", function (ev) {
   var b = ev.target.closest ? ev.target.closest("[data-rapor-kutu]") : null;
   if (!b) return;
   var pre = b.parentNode ? b.parentNode.querySelector(".rapor-tam") : null;
   if (!pre) return;
-  if (pre.style.display !== "none") { pre.style.display = "none"; b.textContent = "Tam raporu aç"; return; }
-  if (pre.textContent) { pre.style.display = "block"; b.textContent = "Tam raporu gizle"; return; }
   var kutu = b.getAttribute("data-rapor-kutu");
+  var anahtar = String(kutu).toLowerCase();
+  if (pre.style.display !== "none") { pre.style.display = "none"; b.textContent = "Tam raporu aç"; delete ACIK_RAPOR[anahtar]; return; }
+  if (pre.textContent) { pre.style.display = "block"; b.textContent = "Tam raporu gizle"; ACIK_RAPOR[anahtar] = pre.textContent; return; }
   b.disabled = true; b.textContent = "Yükleniyor…";
   post("/panel/agents?box=" + encodeURIComponent(kutu) + "&full=1&limit=1", {}).then(function (d) {
     var liste = (d && d.agents) || [];
     var a = liste.filter(function (x) { return x && String(x.box).toLowerCase() === String(kutu).toLowerCase(); })[0] || liste[0];
-    pre.textContent = (a && a.statusReport && a.statusReport.text) || "Rapor metni alınamadı.";
-    pre.style.display = "block"; b.textContent = "Tam raporu gizle"; b.disabled = false;
+    var metin = (a && a.statusReport && a.statusReport.text) || "Rapor metni alınamadı.";
+    ACIK_RAPOR[anahtar] = metin;
+    if (pre.isConnected) {
+      pre.textContent = metin;
+      pre.style.display = "block"; b.textContent = "Tam raporu gizle"; b.disabled = false;
+    } else {
+      ajanlar(); /* yenileme araya girdi: kartları açık raporla birlikte kur */
+    }
   }).catch(function () { b.disabled = false; b.textContent = "Tam raporu aç"; });
 });
 
