@@ -473,7 +473,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v40 · 4 Ara 2026 — Sıfır İhmal: Genel sekmesine Ajan Canlılığı kartı eklendi — her ajanın durum raporu yaşı, 30 dk'yı aşan kırmızı İHMAL rozetiyle; köprü + Tailscale hat durumu aynı kartta. Önceki: v39.2 — tam rapor canlı tazeleme (açık rapor her yenilemede tazelenir, kutu kapanmaz, kaydırma korunur).</footer>
+<footer class="surum">Panel v40.1 · 5 Ara 2026 — Perf grafikleri kesintiyi gösterir: köprü yeniden başlayınca çizgi kesilir, boşluk gölgelenir (öneri 21); Sıfır İhmal kartı köprü 2.7.11 alanlarına bağlandı (durumStale 30 dk kırmızı, Tailscale cihaz sayısı), eski köprüde statusReport'a düşer. Önceki: v40 — Sıfır İhmal: Ajan Canlılığı kartı (30 dk eşiği, İHMAL rozeti); v39.2 — tam rapor canlı tazeleme.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -782,6 +782,8 @@ function kota() {
 /* ---------- Performans + geçmiş grafikleri ---------- */
 var PERF_GECMIS = []; /* {t, cpu, ram} — /panel/perf-history'den tohumlanır, sonra sayfa açıkken birikir; son 1 saat */
 var PERF_GECMIS_YUKLENDI = false;
+var PERF_SUNUCU_BOSLUK = []; /* v39.3 (öneri 21): köprünün gaps[] listesi {from,to,seconds,reason}; eski köprüde boş kalır, boşluklar zaman damgalarından türetilir */
+var PERF_BOSLUK_ESIK_MS = 150000; /* 2,5 örnek aralığı: bundan uzun sessizlik kesintidir */
 /* B44: grafikler sayfa açılışında boş başlamasın — köprüdeki son 1 saatlik
    perf-history noktalarıyla tohumla; uç yoksa/yanıt vermezse sessizce geç,
    grafik canlı örneklerle dolmaya devam eder. */
@@ -790,6 +792,7 @@ function perfGecmisYukle() {
   PERF_GECMIS_YUKLENDI = true;
   post("/panel/perf-history", {}).then(function (d) {
     d = d || {};
+    PERF_SUNUCU_BOSLUK = Array.isArray(d.gaps) ? d.gaps : [];
     var noktalar = Array.isArray(d.points) ? d.points : [];
     var sinir = Date.now() - 3600000;
     noktalar.forEach(function (p) {
@@ -812,6 +815,7 @@ var PERF_ISKELET =
   '<div class="kv"><span class="k">Süreç no (PID)</span><span class="v mono" id="perfPid">—</span></div>' +
   '<div class="grafik-etiket">İşlemci — son 1 saat</div><canvas class="spark" id="grafikCpu"></canvas>' +
   '<div class="grafik-etiket">Bellek — son 1 saat</div><canvas class="spark" id="grafikRam"></canvas>' +
+  '<div class="grafik-etiket" id="perfKesinti" style="display:none;color:#f87171;text-transform:none;letter-spacing:0"></div>' +
   '<div class="hata" id="perfHata" style="display:none"></div>';
 function perfIskeletKur() {
   if (!document.getElementById("grafikCpu")) {
@@ -824,6 +828,50 @@ function perfMetinKur(id, metin) {
   var el = document.getElementById(id);
   if (el && el.textContent !== metin) el.textContent = metin;
 }
+/* v39.3 (öneri 21): kesinti hesabı. Sunucu gaps[] verirse o esas;
+   vermezse (eski köprü) boşluklar nokta zaman damgalarından türetilir:
+   150 sn'den uzun sessizlik ve pencere başındaki geç başlangıç
+   (restart imzası) kesinti sayılır. Grafik çizgiyi boşlukta keser,
+   bandı gölgeler; restart düz çizgiyle gizlenmez. */
+function perfBosluklar(noktalar, t0) {
+  var bosluklar = [];
+  PERF_SUNUCU_BOSLUK.forEach(function (g) {
+    var f = Date.parse(g.from), t = Date.parse(g.to);
+    if (!isNaN(f) && !isNaN(t) && t > f) bosluklar.push({ from: f, to: t, reason: g.reason || "" });
+  });
+  var sirali = noktalar.slice().sort(function (a, b) { return a.t - b.t; });
+  for (var i = 1; i < sirali.length; i++) {
+    if (sirali[i].t - sirali[i - 1].t > PERF_BOSLUK_ESIK_MS) {
+      var f2 = sirali[i - 1].t, t2 = sirali[i].t;
+      var zaten = bosluklar.some(function (g) { return Math.abs(g.from - f2) < 120000 && Math.abs(g.to - t2) < 120000; });
+      if (!zaten) bosluklar.push({ from: f2, to: t2, reason: "" });
+    }
+  }
+  if (sirali.length && sirali[0].t - t0 > PERF_BOSLUK_ESIK_MS) {
+    var basVar = bosluklar.some(function (g) { return g.from <= t0 + 60000 && g.to >= sirali[0].t - 60000; });
+    if (!basVar) bosluklar.push({ from: t0, to: sirali[0].t, reason: "" });
+  }
+  bosluklar.sort(function (a, b) { return a.from - b.from; });
+  return bosluklar.filter(function (g) { return g.to > t0; });
+}
+function perfKesintiGuncelle() {
+  var el = document.getElementById("perfKesinti");
+  if (!el) return;
+  var simdi = Date.now(), t0 = simdi - 3600000;
+  var noktalar = PERF_GECMIS.filter(function (p) { return p.t >= t0; });
+  var bosluklar = perfBosluklar(noktalar, t0);
+  if (!bosluklar.length) { el.style.display = "none"; el.textContent = ""; return; }
+  var toplamDk = 0, yeniden = false;
+  bosluklar.forEach(function (g) {
+    toplamDk += (Math.min(g.to, simdi) - Math.max(g.from, t0)) / 60000;
+    if (g.reason === "restart") yeniden = true;
+  });
+  el.style.display = "block";
+  el.textContent = "Kesinti: " + bosluklar.length + " boşluk, toplam ~" +
+    Math.max(1, Math.round(toplamDk)) + " dk veri yok" +
+    (yeniden ? " (köprü yeniden başlatma)" : "") +
+    " — grafik boşluklarda kesilir, düz çizgiyle birleştirilmez.";
+}
 function cizGrafik(id, anahtar, renk, birim) {
   var cv = document.getElementById(id);
   if (!cv || !cv.getContext) return;
@@ -833,35 +881,71 @@ function cizGrafik(id, anahtar, renk, birim) {
   var ctx = cv.getContext("2d");
   ctx.clearRect(0, 0, genis, yuksek);
   var simdi = Date.now();
+  var t0 = simdi - 3600000;
+  function X(t) { return ((t - t0) / 3600000) * (genis - 8) + 4; }
   var noktalar = PERF_GECMIS.filter(function (p) { return typeof p[anahtar] === "number" && !isNaN(p[anahtar]); });
+  var bosluklar = perfBosluklar(noktalar, t0);
+  /* kesinti bantlari: cizginin altinda golgeli bolge + kesik kenar */
+  bosluklar.forEach(function (g) {
+    var x1 = X(Math.max(g.from, t0)), x2 = X(Math.min(g.to, simdi));
+    if (x2 - x1 < 2) return;
+    ctx.fillStyle = "rgba(248,113,113,0.13)";
+    ctx.fillRect(x1, 4, x2 - x1, yuksek - 16);
+    ctx.strokeStyle = "rgba(248,113,113,0.55)";
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(x1, 4); ctx.lineTo(x1, yuksek - 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, 4); ctx.lineTo(x2, yuksek - 12); ctx.stroke();
+    ctx.setLineDash([]);
+    if (x2 - x1 > 42) {
+      ctx.fillStyle = "#f87171";
+      ctx.font = "9px Consolas, monospace";
+      ctx.fillText("kesinti", x1 + 3, 13);
+    }
+  });
   ctx.fillStyle = "#8b93a3";
   ctx.font = "10px Consolas, monospace";
   if (noktalar.length < 2) {
     ctx.fillText("Grafik için veri birikiyor… (" + noktalar.length + " örnek)", 8, 20);
+    perfKesintiGuncelle();
     return;
   }
   var maks = 0, min = Infinity;
   noktalar.forEach(function (p) { if (p[anahtar] > maks) maks = p[anahtar]; if (p[anahtar] < min) min = p[anahtar]; });
   if (anahtar === "cpu") { maks = Math.max(maks, 10); min = 0; }
   if (maks <= min) maks = min + 1;
-  var t0 = simdi - 3600000;
-  function X(t) { return ((t - t0) / 3600000) * (genis - 8) + 4; }
   function Y(v) { return yuksek - 14 - ((v - min) / (maks - min)) * (yuksek - 24); }
-  ctx.beginPath();
-  noktalar.forEach(function (p, i) {
-    var x = X(Math.max(p.t, t0)), y = Y(p[anahtar]);
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  /* cizgi bosluklarda kesilir: her kesintisiz parca ayri cizilir */
+  var parcalar = [], aktif = [noktalar[0]];
+  for (var i = 1; i < noktalar.length; i++) {
+    if (noktalar[i].t - noktalar[i - 1].t > PERF_BOSLUK_ESIK_MS) { parcalar.push(aktif); aktif = []; }
+    aktif.push(noktalar[i]);
+  }
+  parcalar.push(aktif);
+  parcalar.forEach(function (parca) {
+    if (parca.length === 1) {
+      ctx.beginPath();
+      ctx.arc(X(Math.max(parca[0].t, t0)), Y(parca[0][anahtar]), 2, 0, Math.PI * 2);
+      ctx.fillStyle = renk; ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    parca.forEach(function (p, k) {
+      var x = X(Math.max(p.t, t0)), y = Y(p[anahtar]);
+      if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = renk; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.lineTo(X(Math.min(parca[parca.length - 1].t, simdi)), yuksek - 12);
+    ctx.lineTo(X(Math.max(parca[0].t, t0)), yuksek - 12);
+    ctx.closePath();
+    ctx.fillStyle = renk + "33"; ctx.fill();
   });
-  ctx.strokeStyle = renk; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.lineTo(X(Math.min(noktalar[noktalar.length - 1].t, simdi)), yuksek - 12);
-  ctx.lineTo(X(Math.max(noktalar[0].t, t0)), yuksek - 12);
-  ctx.closePath();
-  ctx.fillStyle = renk + "33"; ctx.fill();
   var son = noktalar[noktalar.length - 1][anahtar];
   ctx.fillStyle = "#aab2c0";
   ctx.fillText("son: " + (Math.round(son * 10) / 10).toLocaleString("tr-TR") + " " + birim +
     " · en yüksek: " + (Math.round(maks * 10) / 10).toLocaleString("tr-TR") + " " + birim +
-    " · " + noktalar.length + " örnek (son 1 saat)", 8, yuksek - 2);
+    " · " + noktalar.length + " örnek (son 1 saat)" +
+    (bosluklar.length ? " · " + bosluklar.length + " kesinti" : ""), 8, yuksek - 2);
+  perfKesintiGuncelle();
 }
 function performans() {
   perfIskeletKur();
@@ -1438,28 +1522,66 @@ document.getElementById("kartLgs").querySelector(".icerik").addEventListener("cl
   lgs();
 });
 
-/* ---------- Sıfır İhmal: ajan canlılığı (v40, kullanıcı emri 4 Ara 23:35) ----------
-   Kaynak: /panel/summary agents[].statusReport (exists / updatedAt /
-   ageMinutes). Eşik 30 dk: aktif ajan durum raporunu en geç 30 dk'da
-   bir tazeler; aşan kırmızı İHMAL rozeti + süre alır. ageMinutes köprüde
-   generatedAt anında hesaplanır, panel o andan beri geçen süreyi ekler.
-   Veri yoksa uydurma değer gösterilmez — "veri yok" yazılır.
+/* ---------- Sıfır İhmal: ajan canlılığı (v40; v40.1'de köprü 2.7.11 alanlarına bağlandı) ----------
+   Kaynak: /panel/summary agents[].
+   Yeni şema (köprü 2.7.11 adayı): durumAgeMin / durumUpdatedAt /
+   durumStale (30 dk eşiği; dosya yoksa da true) /
+   durumStaleThresholdMinutes. Panel bu alanları önce okur; eşik
+   köprüden gelir, panel sabit varsaymaz. Yaş, köprünün generatedAt
+   anından beri geçen süre eklenerek gösterilir; bayatlık hem
+   durumStale hem güncel yaşla değerlendirilir.
+   Eski şema (canlı 2.7.10): statusReport (exists / updatedAt /
+   ageMinutes) — yeni alanlar yoksa karta aynı 30 dk eşiğiyle
+   düşülür; exists=false "dosya yok" kanıtıdır, İHMAL sayılır.
+   Hiçbir kanıt yoksa uydurma değer gösterilmez — "veri yok" yazılır.
    Hat bölümü: köprü erişilebilirliği summary.bridge'den; Tailscale
-   cihaz sayısı summary'de alan belirirse okunur (köprü tarafı
-   videocu'da, görev 20261204-2336), yoksa "veri yok" kalır. */
+   onlineCount/totalCount (2.7.11) okunur, available=false ya da
+   alan yoksa "veri yok" kalır. */
 var IHMAL_ESIK_DK = 30;
 function tailscaleMetni(d) {
   var ts = d.tailscale || d.tailscaleStatus || null;
-  if (!ts) return '<span class="rozet gri">veri yok</span> cihaz sayısı köprü alanıyla gelecek';
+  if (!ts || ts.available === false) return '<span class="rozet gri">veri yok</span> cihaz sayısı köprü alanıyla gelecek';
   var sayi = null;
-  if (typeof ts.online === "number") sayi = ts.online;
+  if (typeof ts.onlineCount === "number") sayi = ts.onlineCount;
+  else if (typeof ts.online === "number") sayi = ts.online;
   else if (typeof ts.onlineDevices === "number") sayi = ts.onlineDevices;
-  else if (typeof ts.onlineCount === "number") sayi = ts.onlineCount;
   else if (typeof ts.peersOnline === "number") sayi = ts.peersOnline;
   else if (Array.isArray(ts.peers)) sayi = ts.peers.filter(function (p) { return p && (p.online === true || p.Online === true); }).length;
   if (sayi === null) return '<span class="rozet gri">veri yok</span>';
-  var toplam = (typeof ts.total === "number") ? ts.total : (Array.isArray(ts.peers) ? ts.peers.length : null);
+  var toplam = null;
+  if (typeof ts.totalCount === "number") toplam = ts.totalCount;
+  else if (typeof ts.total === "number") toplam = ts.total;
+  else if (Array.isArray(ts.peers)) toplam = ts.peers.length;
   return "<b>" + sayi + (toplam !== null ? " / " + toplam : "") + "</b> cihaz çevrimiçi";
+}
+/* Tek ajanın durum tazeliği: {yasDk, bayat, dosyaYok, esik} ya da
+   kanıt yoksa null. Yeni alanlar (durum*) önce, eski statusReport
+   yedek. dosyaYok: köprü dosyanın olmadığını söylüyor (yeni şemada
+   durumStale=true + yaş null; eski şemada exists=false). */
+function durumBilgisi(a, gecenDk) {
+  var esik = (typeof a.durumStaleThresholdMinutes === "number" && a.durumStaleThresholdMinutes > 0)
+    ? a.durumStaleThresholdMinutes : IHMAL_ESIK_DK;
+  if (typeof a.durumAgeMin === "number" && !isNaN(a.durumAgeMin)) {
+    var yas = a.durumAgeMin + gecenDk;
+    return { yasDk: yas, bayat: a.durumStale === true || yas > esik, dosyaYok: false, esik: esik };
+  }
+  if (a.durumStale === true) return { yasDk: null, bayat: true, dosyaYok: true, esik: esik };
+  if (a.durumUpdatedAt) {
+    var t = Date.parse(a.durumUpdatedAt);
+    if (t) { var y2 = Math.max(0, (Date.now() - t) / 60000); return { yasDk: y2, bayat: y2 > esik, dosyaYok: false, esik: esik }; }
+  }
+  var sr = a.statusReport || null;
+  if (!sr) return null;
+  if (sr.exists === false) return { yasDk: null, bayat: true, dosyaYok: true, esik: esik };
+  if (typeof sr.ageMinutes === "number" && !isNaN(sr.ageMinutes)) {
+    var y3 = sr.ageMinutes + gecenDk;
+    return { yasDk: y3, bayat: y3 > esik, dosyaYok: false, esik: esik };
+  }
+  if (sr.updatedAt) {
+    var t2 = Date.parse(sr.updatedAt);
+    if (t2) { var y4 = Math.max(0, (Date.now() - t2) / 60000); return { yasDk: y4, bayat: y4 > esik, dosyaYok: false, esik: esik }; }
+  }
+  return null;
 }
 function canlilik() {
   return ozetAl().then(function (d) {
@@ -1468,6 +1590,7 @@ function canlilik() {
     var uretimZamani = d.generatedAt ? Date.parse(d.generatedAt) : 0;
     var gecenDk = uretimZamani ? Math.max(0, (Date.now() - uretimZamani) / 60000) : 0;
     var ihmalVar = false, veriYokVar = false;
+    var gecerliEsik = IHMAL_ESIK_DK;
     var satirlar;
     if (!liste.length) {
       veriYokVar = true;
@@ -1476,18 +1599,18 @@ function canlilik() {
       satirlar = liste.map(function (a) {
         var ad = a.name || a.box || "?";
         var baslik = esc(ad) + ' <span class="rol">kutu: ' + esc(a.box || "") + "</span>";
-        var sr = a.statusReport || null;
-        var yasDk = null;
-        if (sr && sr.exists !== false) {
-          if (typeof sr.ageMinutes === "number" && !isNaN(sr.ageMinutes)) yasDk = sr.ageMinutes + gecenDk;
-          else if (sr.updatedAt) { var t = Date.parse(sr.updatedAt); if (t) yasDk = Math.max(0, (Date.now() - t) / 60000); }
-        }
-        if (yasDk === null) {
+        var bilgi = durumBilgisi(a, gecenDk);
+        if (bilgi && typeof a.durumStaleThresholdMinutes === "number" && a.durumStaleThresholdMinutes > 0) gecerliEsik = bilgi.esik;
+        if (!bilgi) {
           veriYokVar = true;
           return '<div class="kv"><span class="k">' + baslik + '</span><span class="v"><span class="rozet gri">veri yok</span> durum raporu bulunamadı</span></div>';
         }
-        var sure = sureMetni(Math.round(yasDk * 60000));
-        if (yasDk > IHMAL_ESIK_DK) {
+        if (bilgi.dosyaYok) {
+          ihmalVar = true;
+          return '<div class="kv ihmal"><span class="k">' + baslik + '</span><span class="v"><span class="rozet kirmizi">İHMAL</span> durum raporu bulunamadı</span></div>';
+        }
+        var sure = sureMetni(Math.round(bilgi.yasDk * 60000));
+        if (bilgi.bayat) {
           ihmalVar = true;
           return '<div class="kv ihmal"><span class="k">' + baslik + '</span><span class="v"><span class="rozet kirmizi">İHMAL</span> son rapor: ' + esc(sure) + " önce</span></div>";
         }
@@ -1500,7 +1623,7 @@ function canlilik() {
       (b.version ? " · v" + esc(b.version) : "") + (b.computer ? " · " + esc(b.computer) : "") + "</span></div>";
     hat += '<div class="kv"><span class="k">Tailscale hattı</span><span class="v">' + tailscaleMetni(d) + "</span></div>";
     var html = satirlar.join("") + '<div class="bolum-baslik">Hat</div>' + hat +
-      '<div class="sub">Eşik: ' + IHMAL_ESIK_DK + " dk — aktif ajan durum raporunu en geç " + IHMAL_ESIK_DK + " dakikada bir tazeler; aşan İHMAL sayılır.</div>";
+      '<div class="sub">Eşik: ' + gecerliEsik + " dk — aktif ajan durum raporunu en geç " + gecerliEsik + " dakikada bir tazeler; aşan İHMAL sayılır.</div>";
     icerikKur("kartCanlilik", html);
     document.getElementById("noktaCanlilik").className = "dot " + (ihmalVar ? "bad" : (veriYokVar ? "warn" : "ok"));
   }).catch(function (e) { kartHata("kartCanlilik", "noktaCanlilik", e); });
