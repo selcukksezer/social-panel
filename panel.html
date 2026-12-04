@@ -170,6 +170,11 @@
   .ajan .isi { font-size: 12px; color: #aab2c0; line-height: 1.45; margin: 4px 0 8px;
     display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .ajan .alt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #8b93a3; }
+  .ajan .son-gorev { font-size: 12px; color: #c4b5fd; margin: 0 0 6px; }
+  .ajan .rapor-ozet { font-size: 12px; color: #aab2c0; line-height: 1.45; margin: 6px 0 0; }
+  .ajan .rapor-dugme { margin-top: 6px; font-size: 12px; }
+  .ajan .rapor-tam { margin-top: 8px; }
+  .ozet-daha { display: block; width: 100%; margin-top: 6px; font-size: 12px; }
   canvas.spark { width: 100%; height: 56px; display: block; margin-top: 8px;
     background: #11141a; border: 1px solid #262c3a; border-radius: 8px; }
   .grafik-etiket { font-size: 11.5px; color: #8b93a3; margin-top: 10px; text-transform: uppercase; letter-spacing: 1px; }
@@ -462,7 +467,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v37 · 4 Ara 2026 — Galeri sim bilgisi tam yolla eşleştiriliyor (aynı adlı kopyalar birbirinin sürüm/tohumunu ezmiyor). Önceki: v36 — Hub prototiplerinin altına TikTok referans videosu eklendi (tembel gömü, yalnız hub grubu).</footer>
+<footer class="surum">Panel v38 · 4 Ara 2026 — Yoklama uyumu: paylaşılan özet/üretim çağrıları, sohbet sayfalaması, ajan kartlarında limit ve rapor özeti (15 sn döngü yükü azaldı). Önceki: v37 — Galeri sim bilgisi tam yolla eşleştiriliyor (aynı adlı kopyalar birbirinin sürüm/tohumunu ezmiyor).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -622,6 +627,32 @@ function post(yol, govde) {
       return unwrap(j);
     });
   });
+}
+
+/* ---------- P6-37/38 yoklama uyumu (köprü 2.7.9) ----------
+   summary/production tek çağrıyla paylaşılır: aynı yenileme
+   döngüsündeki kartlar aynı yanıtı kullanır (yenile() önbelleği
+   sıfırlar). detail=summary gövdeleri atar; panel summary'den
+   yalnız sayaç, tazelik, faz/kilit ve sohbet özeti okur.
+   Eski köprü sorguyu yok sayar (2.7.5) → tam yanıt gelir,
+   panel aynı çalışır. */
+var _ozetP = null, _ozetZaman = 0;
+function ozetAl() {
+  var simdi = Date.now();
+  if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
+  _ozetZaman = simdi;
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {});
+  _ozetP.catch(function () { _ozetP = null; });
+  return _ozetP;
+}
+var _uretimP = null, _uretimZaman = 0;
+function uretimAl() {
+  var simdi = Date.now();
+  if (_uretimP && simdi - _uretimZaman < 10000) return _uretimP;
+  _uretimZaman = simdi;
+  _uretimP = post("/panel/production", {});
+  _uretimP.catch(function () { _uretimP = null; });
+  return _uretimP;
 }
 
 /* Sessiz güncelleme: içerik aynıysa DOM'a hiç dokunma (titreme/flash yok). */
@@ -1071,6 +1102,62 @@ function baslikRozetGuncelle(toplam) {
   yeniHesapla();
   rozetYenile();
 }
+function ajanKartHtml(a, veri) {
+  var kalp = veri.kalp || 0;
+  var sessizMs = kalp ? (Date.now() - kalp) : Infinity;
+  var noktaSinif = !kalp ? "dot bad" : (sessizMs > 3600000 ? "dot warn" : "dot ok");
+  var alt = "<span>kalp atışı: " + esc(yasMetni(kalp)) + "</span>";
+  if (sessizMs > 3600000) alt += '<span class="rozet sari">1 saati geçti</span>';
+  if (veri.bekliyor > 0) alt += '<span class="rozet kirmizi">' + veri.bekliyor + " bekliyor</span>";
+  if (veri.yapiliyor > 0) alt += '<span class="rozet">' + veri.yapiliyor + " yapılıyor</span>";
+  if (veri.bekliyor === 0 && veri.yapiliyor === 0) alt += '<span class="rozet gri">açık görev yok</span>';
+  var govde = '<div class="isi">' + esc(a.isi) + "</div>";
+  if (veri.sonAcik) govde += '<div class="son-gorev">son açık görev: ' + esc(veri.sonAcik) + "</div>";
+  if (veri.excerpt) {
+    var ozet = String(veri.excerpt).replace(/\s+/g, " ").trim();
+    if (ozet.length > 180) ozet = ozet.slice(0, 180) + "…";
+    govde += '<div class="rapor-ozet">son rapor: ' + esc(ozet) + "</div>";
+    if (veri.truncated) {
+      govde += '<button type="button" class="rapor-dugme" data-rapor-kutu="' + esc(a.kutu) + '">Tam raporu aç</button>' +
+        '<pre class="belge-metin rapor-tam" style="display:none"></pre>';
+    }
+  }
+  return '<div class="ajan"><div class="ust">' +
+    '<span class="avatar" style="background:' + avatarRenk(a.ad) + '">' + esc(avatarHarf(a.ad)) + "</span>" +
+    '<span class="ad">' + esc(a.ad) + '</span><span class="rol">' + esc(a.rol) + '</span><span class="rol">kutu: ' + esc(a.kutu) + "</span>" +
+    '<span class="' + noktaSinif + '"></span></div>' +
+    govde + '<div class="alt">' + alt + "</div></div>";
+}
+/* P6-37/38: ajan kartları /panel/agents'tan beslenir (limit=5 sayfası +
+   statusReport excerpt). Sayaçlar kutunun tamamını sayar (eski dosya
+   taraması ilk 40 dosyayla sınırlıydı). Uç yoksa/bozuksa dosya
+   taramasına düşülür. Eski köprüde limit yok sayılır (50 görev +
+   20.000 karakter rapor tavanı) ama alanlar aynıdır. */
+function ajanVerisiAl() {
+  return post("/panel/agents?limit=5", {}).then(function (d) {
+    var liste = (d && d.agents) || null;
+    if (!liste || !liste.length) throw new Error("agents yanıtı boş");
+    var harita = {};
+    liste.forEach(function (a) {
+      if (!a || !a.box || !a.inbox) return;
+      var sr = a.statusReport || {};
+      var acik = (a.tasks || []).filter(function (t) {
+        return t && (t.status === "waiting" || t.status === "inProgress");
+      });
+      harita[String(a.box).toLowerCase()] = {
+        bekliyor: a.inbox.waiting || 0,
+        yapiliyor: a.inbox.inProgress || 0,
+        toplam: a.inbox.total || 0,
+        kalp: sr.updatedAt ? (Date.parse(sr.updatedAt) || 0) : 0,
+        excerpt: sr.excerpt || sr.text || "",
+        truncated: sr.truncated === true,
+        sonAcik: acik.length ? (acik[0].subject || acik[0].file || "") : ""
+      };
+    });
+    if (!Object.keys(harita).length) throw new Error("agents haritası boş");
+    return harita;
+  });
+}
 function ajanlar() {
   return post("/files/read-text", { path: AJANLAR_YOL + "\\ROLLER.md" }).then(function (d) {
     var bulunan = rollerAyristir(metinAl(d));
@@ -1079,40 +1166,59 @@ function ajanlar() {
     AJANLAR = YEDEK_AJANLAR.slice();
   }).then(function () {
     gorevSecimiDoldur();
-    var toplamAcik = 0;
-    var kartP = AJANLAR.map(function (a) {
-      var klasor = AJANLAR_YOL + "\\" + a.kutu;
-      return Promise.all([
-        kalpAtisi(klasor).catch(function () { return 0; }),
-        gorevDurumlari(klasor + "\\gelen").catch(function () { return { bekliyor: 0, yapiliyor: 0, toplam: 0 }; })
-      ]).then(function (sonuc) {
-        var kalp = sonuc[0], sayac = sonuc[1];
-        toplamAcik += sayac.bekliyor + sayac.yapiliyor;
-        var sessizMs = kalp ? (Date.now() - kalp) : Infinity;
-        var noktaSinif = !kalp ? "dot bad" : (sessizMs > 3600000 ? "dot warn" : "dot ok");
-        var alt = '<span>kalp atışı: ' + esc(yasMetni(kalp)) + "</span>";
-        if (sessizMs > 3600000) alt += '<span class="rozet sari">1 saati geçti</span>';
-        if (sayac.bekliyor > 0) alt += '<span class="rozet kirmizi">' + sayac.bekliyor + " bekliyor</span>";
-        if (sayac.yapiliyor > 0) alt += '<span class="rozet">' + sayac.yapiliyor + " yapılıyor</span>";
-        if (sayac.bekliyor === 0 && sayac.yapiliyor === 0) alt += '<span class="rozet gri">açık görev yok</span>';
-        return '<div class="ajan"><div class="ust">' +
-          '<span class="avatar" style="background:' + avatarRenk(a.ad) + '">' + esc(avatarHarf(a.ad)) + "</span>" +
-          '<span class="ad">' + esc(a.ad) + '</span><span class="rol">' + esc(a.rol) + '</span><span class="rol">kutu: ' + esc(a.kutu) + "</span>" +
-          '<span class="' + noktaSinif + '"></span></div>' +
-          '<div class="isi">' + esc(a.isi) + '</div><div class="alt">' + alt + "</div></div>";
+    return ajanVerisiAl().then(function (harita) {
+      var toplamAcik = 0;
+      var kartlar = AJANLAR.map(function (a) {
+        var veri = harita[String(a.kutu).toLowerCase()] || { bekliyor: 0, yapiliyor: 0, toplam: 0, kalp: 0, excerpt: "", truncated: false, sonAcik: "" };
+        toplamAcik += veri.bekliyor + veri.yapiliyor;
+        return ajanKartHtml(a, veri);
       });
-    });
-    return Promise.all(kartP).then(function (kartlar) {
       icerikKur("kartAjanlar", '<div class="ajan-grid">' + kartlar.join("") + "</div>");
       baslikRozetGuncelle(toplamAcik);
       document.getElementById("noktaAjanlar").className = "dot ok";
+    }).catch(function () {
+      /* yedek: eski dosya taraması (agents ucu yoksa) */
+      var toplamAcik = 0;
+      var kartP = AJANLAR.map(function (a) {
+        var klasor = AJANLAR_YOL + "\\" + a.kutu;
+        return Promise.all([
+          kalpAtisi(klasor).catch(function () { return 0; }),
+          gorevDurumlari(klasor + "\\gelen").catch(function () { return { bekliyor: 0, yapiliyor: 0, toplam: 0 }; })
+        ]).then(function (sonuc) {
+          var sayac = sonuc[1];
+          toplamAcik += sayac.bekliyor + sayac.yapiliyor;
+          return ajanKartHtml(a, { bekliyor: sayac.bekliyor, yapiliyor: sayac.yapiliyor, toplam: sayac.toplam, kalp: sonuc[0], excerpt: "", truncated: false, sonAcik: "" });
+        });
+      });
+      return Promise.all(kartP).then(function (kartlar) {
+        icerikKur("kartAjanlar", '<div class="ajan-grid">' + kartlar.join("") + "</div>");
+        baslikRozetGuncelle(toplamAcik);
+        document.getElementById("noktaAjanlar").className = "dot ok";
+      });
     });
   }).catch(function (e) { kartHata("kartAjanlar", "noktaAjanlar", e); });
 }
+/* P6-38: tam rapor yalnız istendiğinde full=1 ile çekilir. */
+document.getElementById("kartAjanlar").querySelector(".icerik").addEventListener("click", function (ev) {
+  var b = ev.target.closest ? ev.target.closest("[data-rapor-kutu]") : null;
+  if (!b) return;
+  var pre = b.parentNode ? b.parentNode.querySelector(".rapor-tam") : null;
+  if (!pre) return;
+  if (pre.style.display !== "none") { pre.style.display = "none"; b.textContent = "Tam raporu aç"; return; }
+  if (pre.textContent) { pre.style.display = "block"; b.textContent = "Tam raporu gizle"; return; }
+  var kutu = b.getAttribute("data-rapor-kutu");
+  b.disabled = true; b.textContent = "Yükleniyor…";
+  post("/panel/agents?box=" + encodeURIComponent(kutu) + "&full=1&limit=1", {}).then(function (d) {
+    var liste = (d && d.agents) || [];
+    var a = liste.filter(function (x) { return x && String(x.box).toLowerCase() === String(kutu).toLowerCase(); })[0] || liste[0];
+    pre.textContent = (a && a.statusReport && a.statusReport.text) || "Rapor metni alınamadı.";
+    pre.style.display = "block"; b.textContent = "Tam raporu gizle"; b.disabled = false;
+  }).catch(function () { b.disabled = false; b.textContent = "Tam raporu aç"; });
+});
 
 /* ---------- 300 faz ilerlemesi (B5 + Hisar #18 + B14) ---------- */
 function fazlar() {
-  return post("/panel/summary", {}).then(function (d) {
+  return ozetAl().then(function (d) {
     d = d || {};
     var f = d.phaseProgress || null;
     var nokta = document.getElementById("noktaFaz");
@@ -1239,7 +1345,7 @@ document.getElementById("kartLgs").querySelector(".icerik").addEventListener("cl
 
 /* ---------- PC kilidi (B22: /panel/summary'deki pcLock, yalnız gösterim) ---------- */
 function kilit() {
-  return post("/panel/summary", {}).then(function (d) {
+  return ozetAl().then(function (d) {
     d = d || {};
     var k = d.pcLock || null;
     var nokta = document.getElementById("noktaKilit");
@@ -1317,7 +1423,7 @@ function galeri() {
   });
   /* Sim tohum/sürüm bilgisi (B8): /panel/production simMeta verir; uç yoksa boş kalır.
      Yayın tanısı (B73): hiçbir dosyada publish yoksa + upcoming boşsa tanı satırı gösterilir. */
-  var metaP = post("/panel/production", {}).then(function (d) {
+  var metaP = uretimAl().then(function (d) {
     var harita = {};
     var dosyaSayi = 0, yayinSayi = 0, yaklasan = 0;
     var alanlar = (d && d.areas) || [];
@@ -1552,7 +1658,7 @@ function tiktokGomuYukle() {
   document.head.appendChild(s);
 }
 function prototipler() {
-  var prodP = post("/panel/production", {}).then(function (d) {
+  var prodP = uretimAl().then(function (d) {
     var simler = [];
     ((d && d.areas) || []).forEach(function (a) {
       (a.files || []).forEach(function (f) {
@@ -1691,6 +1797,10 @@ var SOHBET = {
   kanallar: null,   /* [{id, ad, tur:"konu"|"ajan", yol?, tarih?, boyut?, kutu?, ajanAd?, rol?}] */
   kanalImza: "",
   ozetImza: "",     /* B23: sohbet özeti imza (değişmeyince yeniden çizilmez) */
+  ozetTabanImza: "", /* P6-37: ilk sayfa imzası (değişince sayfalama sıfırlanır) */
+  ozetEkstra: [],   /* P6-37: sayfalama ile eklenen eski konular */
+  ozetToplam: 0,    /* P6-37: chat.totalTopics */
+  ozetBitti: false, /* P6-37: yeni sayfa gelmiyorsa (eski köprü) düğme gizlenir */
   secili: null,     /* seçili kanal id */
   mesajlar: [],     /* seçili kanalın mesajları (eski -> yeni) */
   akisImza: "",
@@ -1933,19 +2043,39 @@ function sohbetCipleriCiz() {
 }
 /* B23: Sohbet özeti — /panel/summary'deki chat.topics (3 konu + son eklemeler).
    Yalnız gösterim: satıra tıklayınca ilgili konu kanalı açılır. */
+/* P6-37: konu sayfalarını dosya adına göre tekilleştirerek birleştirir. */
+function konulariBirlestir(mevcut, yeni) {
+  var gorulen = {}, sonuc = [];
+  (mevcut || []).concat(yeni || []).forEach(function (t) {
+    var anahtar = (t && t.file) || "";
+    if (!anahtar || gorulen[anahtar]) return;
+    gorulen[anahtar] = true;
+    sonuc.push(t);
+  });
+  return sonuc;
+}
 function sohbetOzetCiz() {
   var icerik = document.getElementById("kartMesaj").querySelector(".icerik");
   var kutu = icerik ? icerik.querySelector(".sohbet-ozet") : null;
   if (!kutu) return Promise.resolve();
-  return post("/panel/summary", {}).then(function (d) {
-    var konular = (d && d.chat && d.chat.topics) || [];
-    var imza = konular.map(function (t) {
+  return ozetAl().then(function (d) {
+    var taban = (d && d.chat && d.chat.topics) || [];
+    SOHBET.ozetToplam = (d && d.chat && typeof d.chat.totalTopics === "number") ? d.chat.totalTopics : taban.length;
+    var tabanImza = taban.map(function (t) {
       return (t.file || "") + "|" + (t.modified || "") + "|" + ((t.lastEntries || []).join("~"));
     }).join("||");
+    if (tabanImza !== SOHBET.ozetTabanImza) {
+      /* ilk sayfa değiştiyse sayfalama durumu sıfırlanır (imleç kayar) */
+      SOHBET.ozetTabanImza = tabanImza;
+      SOHBET.ozetEkstra = [];
+      SOHBET.ozetBitti = false;
+    }
+    var konular = konulariBirlestir(taban, SOHBET.ozetEkstra);
+    var imza = tabanImza + "##" + SOHBET.ozetEkstra.map(function (t) { return t.file || ""; }).join("|") + "##" + (SOHBET.ozetBitti ? "1" : "0") + "##" + SOHBET.ozetToplam;
     if (imza === SOHBET.ozetImza) return;
     SOHBET.ozetImza = imza;
     if (!konular.length) { kutu.innerHTML = ""; return; }
-    kutu.innerHTML = konular.map(function (t) {
+    var html = konular.map(function (t) {
       var girisler = (t.lastEntries || []).filter(function (g) {
         var s = String(g || "").trim();
         return s && s.indexOf("Kimden:") !== 0;
@@ -1966,6 +2096,23 @@ function sohbetOzetCiz() {
         (alinti ? '<span class="ozet-alinti">' + esc(alinti) + "</span>" : "") +
         "</button>";
     }).join("");
+    var kalan = SOHBET.ozetToplam - konular.length;
+    if (kalan > 0 && !SOHBET.ozetBitti) {
+      html += '<button type="button" class="ozet-daha">Daha eski konular (' + kalan + " konu daha)</button>";
+    }
+    kutu.innerHTML = html;
+    var dugme = kutu.querySelector(".ozet-daha");
+    if (dugme) dugme.addEventListener("click", function () {
+      dugme.disabled = true;
+      post("/panel/summary?detail=summary&chatLimit=5&chatOffset=" + konular.length, {}).then(function (d2) {
+        var yeni = (d2 && d2.chat && d2.chat.topics) || [];
+        var oncekiSayi = konulariBirlestir(taban, SOHBET.ozetEkstra).length;
+        SOHBET.ozetEkstra = konulariBirlestir(SOHBET.ozetEkstra, yeni);
+        if (konulariBirlestir(taban, SOHBET.ozetEkstra).length === oncekiSayi) SOHBET.ozetBitti = true; /* eski köprü aynı sayfayı döndü */
+        SOHBET.ozetImza = "";
+        return sohbetOzetCiz();
+      }).catch(function () { dugme.disabled = false; });
+    });
   }).catch(function () { /* özet yüklenemezse sohbet akışı etkilenmesin */ });
 }
 function sohbetAkisCiz() {
@@ -2147,6 +2294,7 @@ var yenileniyor = false;
 function yenile() {
   if (yenileniyor) return;
   yenileniyor = true;
+  _ozetP = null; _uretimP = null; /* P6-37: her döngü taze özet/üretim çeker, döngü içi kartlar paylaşır */
   var gorevler = [saglik()];
   if (token()) {
     gorevler.push(bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri(), prototipler());
