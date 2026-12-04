@@ -462,7 +462,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v36 · 3 Ara 2026 — Hub prototiplerinin altına TikTok referans videosu eklendi (tembel gömü, yalnız hub grubu). Önceki: v35 — B48 telefon görünümü: dar ekranda kartlar tek sütun, perf kartı en üstte.</footer>
+<footer class="surum">Panel v37 · 4 Ara 2026 — Galeri sim bilgisi tam yolla eşleştiriliyor (aynı adlı kopyalar birbirinin sürüm/tohumunu ezmiyor). Önceki: v36 — Hub prototiplerinin altına TikTok referans videosu eklendi (tembel gömü, yalnız hub grubu).</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1326,7 +1326,7 @@ function galeri() {
         dosyaSayi++;
         if (f.publish) yayinSayi++;
         var m = f.simMeta || {};
-        if (f.kind === "sim" && (m.seed || m.version)) harita[f.name] = { tohum: m.seed || "", surum: m.version || "" };
+        if (f.kind === "sim" && (m.seed || m.version)) harita[f.path || f.name] = { tohum: m.seed || "", surum: m.version || "" };
       });
     });
     if (d && Array.isArray(d.upcoming)) yaklasan = d.upcoming.length;
@@ -1344,7 +1344,7 @@ function galeri() {
     var imza = JSON.stringify(sonuclar.map(function (s) {
       return [s.klasor.yol, s.hata, Object.keys(s.posterler || {}).sort().join(","), s.dosyalar.map(function (e) {
         var ad = girisAdi(e);
-        var m = simMeta[ad];
+        var m = simMeta[s.klasor.yol + "\\" + ad] || simMeta[ad];
         return ad + "|" + girisBoyut(e) + "|" + girisTarih(e) + "|" + (m ? (m.tohum + "/" + m.surum) : "");
       })];
     }));
@@ -1383,9 +1383,9 @@ function galeri() {
           govde = '<div class="yer">' + (gorsel ? "▦" : "▤") + "</div>";
         }
         var simBilgi = "";
-        if (uzanti === "html" && simMeta[ad]) {
-          if (simMeta[ad].surum) simBilgi += " · v" + esc(simMeta[ad].surum);
-          if (simMeta[ad].tohum) simBilgi += " · tohum: " + esc(simMeta[ad].tohum);
+        var sm = simMeta[s.klasor.yol + "\\" + ad] || simMeta[ad]; if (uzanti === "html" && sm) {
+          if (sm.surum) simBilgi += " · v" + esc(sm.surum);
+          if (sm.tohum) simBilgi += " · tohum: " + esc(sm.tohum);
         }
         return '<div class="oge" data-yol="' + esc(s.klasor.yol + "\\" + ad) + '" data-ad="' + esc(ad) + '" data-boyut="' + (boyut == null ? "" : boyut) + '">' + govde + '<div class="bilgi"><div class="ad">' + esc(ad) + '</div>' +
           '<div class="alt">' + esc(boyutMetni(boyut)) + (girisTarih(e) ? " · " + esc(yasMetni(girisTarih(e))) : "") + simBilgi + "</div></div></div>";
