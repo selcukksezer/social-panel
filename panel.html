@@ -350,6 +350,8 @@
     <span class="mini-dot" id="baglantiUyari" style="display:none"></span>
   </button>
   <button id="yenileBtn">Yenile</button>
+  <button id="bildirimBtn" title="İzin isteklerinde telefonuna bildirim gelsin">Bildirimleri aç</button>
+  <span id="bildirimDurum" style="font-size:12px"></span>
   <div id="sonYenileme">—</div>
 </header>
 
@@ -2786,6 +2788,57 @@ function yenile() {
 document.getElementById("yenileBtn").addEventListener("click", yenile);
 yenile();
 setInterval(yenile, 15000);
+</script>
+<script>
+/* Web Push — izin isteği bildirimleri (bağımsız push servisi, port 8446) */
+(function () {
+  var PUSH_BASE = "https://desktop-ne4l7pa.tail76627b.ts.net:8446";
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function (e) { console.warn("SW kayit hatasi:", e); });
+  }
+  function urlB64ToUint8Array(base64String) {
+    var padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    var raw = atob(base64);
+    var arr = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
+  var btn = document.getElementById("bildirimBtn");
+  var durum = document.getElementById("bildirimDurum");
+  function yaz(t) { if (durum) durum.textContent = t; }
+  if (btn) btn.addEventListener("click", async function () {
+    try {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        yaz("Bu tarayıcı web push desteklemiyor — iPhone'da paneli ana ekran simgesinden açın");
+        return;
+      }
+      yaz("İzin isteniyor…");
+      var perm = await Notification.requestPermission();
+      if (perm !== "granted") { yaz("Bildirim izni verilmedi"); return; }
+      var reg = await navigator.serviceWorker.ready;
+      var r = await fetch(PUSH_BASE + "/push/vapid-public");
+      if (!r.ok) throw new Error("push servisi " + r.status);
+      var j = await r.json();
+      var sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToUint8Array(j.publicKey)
+        });
+      }
+      var resp = await fetch(PUSH_BASE + "/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sub)
+      });
+      if (!resp.ok) throw new Error("abonelik kaydı " + resp.status);
+      yaz("Bildirimler açık ✓");
+    } catch (e) {
+      yaz("Hata: " + e.message);
+    }
+  });
+})();
 </script>
 </body>
 </html>
