@@ -489,7 +489,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v43 · 5 Ara 2026 — v40.2 taşıması: Paketler kartı (/panel/packages tür filtresi, superseded/uygulanmaz gerekçesiyle) + PC kilidi kartı kullanıcı varlığı ve ekran işi yasağı (köprü 2.7.12 alanları, eski köprüde kilit durumuna düşer); v41 içeriği aynen: Stok Videolar bölümü (stok-20261205, 100 video) + onaylı 11 prototip listesi. Önceki: v41 — Stok Videolar bölümü, 11 prototip; v40.1 — Perf kesinti grafikleri, Sıfır İhmal köprü 2.7.11; v40 — Sıfır İhmal kartı.</footer>
+<footer class="surum">Panel v44 · 5 Ara 2026 — 2.7.13 packages: tüm tarama/listelenen etiketleri, unknown alt nedenleri (kayıt yok/açık unknown/geçersiz kayıt), boyut kesintisi satır işareti, sayım hatasında toplam yerine hata (köprü 2.7.12 alanları, eski köprüde kilit durumuna düşer); v41 içeriği aynen: Stok Videolar bölümü (stok-20261205, 100 video) + onaylı 11 prototip listesi. Önceki: v41 — Stok Videolar bölümü, 11 prototip; v40.1 — Perf kesinti grafikleri, Sıfır İhmal köprü 2.7.11; v40 — Sıfır İhmal kartı.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1701,12 +1701,30 @@ var PAKET_FILTRELER = [
   ["design", "Tasarım"],
   ["workdir", "Çalışma klasörü"]
 ];
-function paketDurumRozet(durum) {
+function paketDurumRozet(durum, neden) {
   if (durum === "merged") return '<span class="rozet yesil">birleşti</span>';
   if (durum === "superseded") return '<span class="rozet sari">yerine yenisi geçti</span>';
   if (durum === "not-applicable") return '<span class="rozet gri">uygulanmaz</span>';
   if (durum === "pending") return '<span class="rozet">bekliyor</span>';
-  return '<span class="rozet gri">bilinmiyor</span>';
+  var nedenMetni = neden === "kayit-yok" ? "kayıt yok" :
+    neden === "acik-unknown" ? "açık unknown" :
+    neden === "gecersiz-kayit" ? "geçersiz kayıt" : "";
+  return '<span class="rozet gri">bilinmiyor' + (nedenMetni ? " (" + nedenMetni + ")" : "") + "</span>";
+}
+function paketSayimSatiri(etiket, mc) {
+  var ur = (mc && mc.unknownReasons) || null;
+  var bilinmiyor = (mc.unknown || 0) + " bilinmiyor";
+  if (ur) {
+    bilinmiyor += " (kayıt yok " + (ur.kayitYok || 0) +
+      " · açık unknown " + (ur.acikUnknown || 0) +
+      " · geçersiz kayıt " + (ur.gecersizKayit || 0) + ")";
+  }
+  return '<div class="faz-satir"><span class="k">' + etiket + "</span>" +
+    "<span>" + (mc.merged || 0) + " birleşti</span>" +
+    "<span>" + (mc.superseded || 0) + " yerine yenisi geçti</span>" +
+    "<span>" + (mc.notApplicable || 0) + " uygulanmaz</span>" +
+    "<span>" + (mc.pending || 0) + " bekliyor</span>" +
+    "<span>" + bilinmiyor + "</span></div>";
 }
 function paketler() {
   var govde = {};
@@ -1719,14 +1737,36 @@ function paketler() {
       return '<button type="button" data-kind="' + esc(f[0]) + '"' +
         (PAKET_FILTRE === f[0] ? ' class="aktif"' : "") + ">" + esc(f[1]) + "</button>";
     }).join("") + "</div>";
+    /* 2.7.13: sayım taraması başarısızsa kart toplam yerine
+       hatayı gösterir; kısmi toplam toplam diye basılmaz. */
+    if (d.available === false) {
+      html += '<div class="hata">Paket sayımı başarısız: ' + esc(d.reason || "neden yok") + "</div>";
+      if (icerikKur("kartPaketler", html)) {
+        var dugmelerHata = document.getElementById("kartPaketler").querySelectorAll(".paket-filtre button");
+        Array.prototype.forEach.call(dugmelerHata, function (b) {
+          b.addEventListener("click", function () {
+            PAKET_FILTRE = b.getAttribute("data-kind") || "";
+            paketler();
+          });
+        });
+      }
+      document.getElementById("noktaPaketler").className = "dot warn";
+      return;
+    }
     if (mc) {
-      html += '<div class="faz-satir"><span><span class="faz-buyuk">' + (d.listedPackages != null ? d.listedPackages : liste.length) +
-        "</span> listelenen / " + (d.totalPackages != null ? d.totalPackages : liste.length) + " toplam</span>" +
-        "<span>" + (mc.merged || 0) + " birleşti</span>" +
-        "<span>" + (mc.superseded || 0) + " yerine yenisi geçti</span>" +
-        "<span>" + (mc.notApplicable || 0) + " uygulanmaz</span>" +
-        "<span>" + (mc.pending || 0) + " bekliyor</span>" +
-        "<span>" + (mc.unknown || 0) + " bilinmiyor</span></div>";
+      /* 2.7.13: başlık sayıları tüm taramanındır; liste
+         sayıları "listelenen" etiketiyle ayrıca verilir. */
+      html += '<div class="faz-satir"><span>tüm tarama: <span class="faz-buyuk">' +
+        (d.totalPackages != null ? d.totalPackages : liste.length) +
+        '</span> paket</span><span>listelenen: <span class="faz-buyuk">' +
+        (d.listedPackages != null ? d.listedPackages : liste.length) +
+        "</span></span></div>";
+      html += paketSayimSatiri("tüm tarama", mc);
+      if (d.listedMergeCounts) html += paketSayimSatiri("listelenen", d.listedMergeCounts);
+      if (d.scanId) {
+        html += '<div class="sub">Tarama ' + esc(d.scanId) + " · " + (d.scanMs != null ? d.scanMs : "?") + " ms" +
+          (d.enrichmentTruncated ? " · bazı paketlerde boyut kesintili (toplamlar etkilenmez)" : "") + "</div>";
+      }
     } else {
       /* Eski kopru: filtre + sayac alanlari yok; varsayilan gorunumde
          hukumssuz workdir istemci tarafinda elenir. */
@@ -1737,12 +1777,13 @@ function paketler() {
       }
       html += '<div class="sub">Eski köprü: tür filtresi panelde uygulanıyor; superseded durumu köprü 2.7.12 ile görünür.</div>';
     }
-    if (d.truncated) html += '<div class="sub">Tarama süre sınırına takıldı; liste eksik olabilir.</div>';
+    if (d.truncated) html += '<div class="sub">Sayım taraması kesintiye uğradı; toplamlar eksik olabilir.</div>';
     var goster = liste.slice(0, 100);
     html += goster.map(function (p) {
       var t = Date.parse(p.modified || "");
       var satir = '<div class="paket-satir"><div class="ust"><span class="ad">' + esc(p.name) + "</span>" +
-        '<span class="tur">' + esc(p.kind || "") + "</span>" + paketDurumRozet(p.mergeState || "unknown") +
+        '<span class="tur">' + esc(p.kind || "") + "</span>" + paketDurumRozet(p.mergeState || "unknown", p.unknownReason) +
+        (p.truncated ? '<span class="rozet gri">boyut kesintili</span>' : "") +
         '<span class="zaman">' + esc(isNaN(t) ? "" : yasMetni(t)) + "</span></div>";
       if (p.mergeNote) satir += '<div class="not">' + esc(p.mergeNote) + "</div>";
       return satir + "</div>";
