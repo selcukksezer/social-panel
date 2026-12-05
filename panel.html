@@ -473,7 +473,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v40.1 · 5 Ara 2026 — Perf grafikleri kesintiyi gösterir: köprü yeniden başlayınca çizgi kesilir, boşluk gölgelenir (öneri 21); Sıfır İhmal kartı köprü 2.7.11 alanlarına bağlandı (durumStale 30 dk kırmızı, Tailscale cihaz sayısı), eski köprüde statusReport'a düşer. Önceki: v40 — Sıfır İhmal: Ajan Canlılığı kartı (30 dk eşiği, İHMAL rozeti); v39.2 — tam rapor canlı tazeleme.</footer>
+<footer class="surum">Panel v41 (hazırlık — deploy edilmedi) · 5 Ara 2026 — v41: Üretim Galerisi'ne Stok Videolar bölümü (stok-20261205, 100 video); Prototipler listesi onaylı 11 prototipe indirildi (NovaV/Ocuz Abi çıktı, Nexusboxlab/Suika girdi, yedek/varyant satırları kapandı). Önceki: v40.1 — Perf grafikleri kesintiyi gösterir: köprü yeniden başlayınca çizgi kesilir, boşluk gölgelenir (öneri 21); Sıfır İhmal kartı köprü 2.7.11 alanlarına bağlandı (durumStale 30 dk kırmızı, Tailscale cihaz sayısı), eski köprüde statusReport'a düşer. Önceki: v40 — Sıfır İhmal: Ajan Canlılığı kartı (30 dk eşiği, İHMAL rozeti); v39.2 — tam rapor canlı tazeleme.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -502,7 +502,12 @@ var POSTA_KUTULARI = [
 ];
 var URETIM_KLASORLERI = [
   { ad: "Üretim — Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
-  { ad: "Üretim — Oyun",  yol: "F:\\Muse\\ajanlar\\uretim\\oyun" }
+  { ad: "Üretim — Oyun",  yol: "F:\\Muse\\ajanlar\\uretim\\oyun" },
+  /* v41 hazırlığı: stok videolar alt klasörde (stok-20261205) duruyor; galeri
+     özyinelemeli olmadığı için ayrı klasör girdisi şart. videoOnly: yanındaki
+     .txt açıklama dosyaları hücre olarak listelenmesin; limit: 100 videonun
+     tamamı görünsün. */
+  { ad: "Üretim — Stok Videolar", yol: "F:\\Muse\\ajanlar\\uretim\\video\\stok-20261205", videoOnly: true, limit: 120 }
 ];
 var YEDEK_AJANLAR = [
   { ad: "lülülü", rol: "bot", isi: "", kutu: "bot" },
@@ -1700,8 +1705,13 @@ function galeri() {
         if (m) posterler[m[1].toLowerCase()] = { yol: k.yol + "\\" + ad, boyut: girisBoyut(e) };
       });
       var dosyalar = hepsi.filter(function (e) { return !/\.poster\.jpg$/i.test(girisAdi(e)); })
+        .filter(function (e) {
+          if (!k.videoOnly) return true;
+          var u = (girisAdi(e).split(".").pop() || "").toLowerCase();
+          return ["mp4", "mov", "mkv", "webm", "avi"].indexOf(u) >= 0;
+        })
         .sort(function (a, b) { return girisTarih(b) - girisTarih(a); })
-        .slice(0, 12);
+        .slice(0, k.limit || 12);
       return { klasor: k, dosyalar: dosyalar, posterler: posterler, hata: "" };
     }).catch(function (e) {
       return { klasor: k, dosyalar: [], posterler: {}, hata: hataMetni(e) };
@@ -1919,7 +1929,10 @@ document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
    gömüsü (embed/v2, MANIFEST'teki video ID'leri); embed.js yalnız ilk
    açmada bir kez yüklenir, gömü yüklenemezse "TikTok'ta aç" bağlantısı
    kalır. Yalnız hub grubunda; teslim listesine dokunulmadı. */
-var PROTO_SIMLER = ["tater.html", "bongo.html", "tater2.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "novav.html", "ocuz-abi.html"];
+/* v41 hazırlığı (kullanıcı emri 2026-12-05 09:32–09:33): panelde yalnız
+   onaylı 11 prototip görünür — NovaV ve Ocuz Abi çıkarıldı (iptal edilmişti),
+   Nexusboxlab ve Suika listeye eklendi. */
+var PROTO_SIMLER = ["tater.html", "bongo.html", "tater2.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "nexusboxlab.html", "suika.html"];
 /* v36: hub prototiplerinin TikTok referans videoları (MANIFEST.md'den; video ID'leri
    indirilen en çok izlenen videolara ait). Ocuz Abi'nin referansı yok — haritada
    olmayan simde düğme çıkmaz. */
@@ -1931,8 +1944,7 @@ var PROTO_REFERANS = {
   "splitworks.html": { id: "7709032258950253857", kanal: "@splitworks.fun" },
   "qqbluel.html": { id: "7710050313587248415", kanal: "@qqbluel.nwvly8" },
   "aleatorio.html": { id: "7697801479377227029", kanal: "@aleatori0.oficial" },
-  "bimball.html": { id: "7712466688880528658", kanal: "@bimball_studio" },
-  "novav.html": { id: "7711657243334266126", kanal: "@novav256" }
+  "bimball.html": { id: "7712466688880528658", kanal: "@bimball_studio" }
 };
 var TIKTOK_GOMU_YUKLU = false;
 function tiktokGomuYukle() {
@@ -1977,6 +1989,10 @@ function prototipler() {
     prodSimler.forEach(function (f) {
       var ad = girisAdi(f);
       if (!ad || gorulen[ad.toLowerCase()]) return;
+      /* v41 hazırlığı: köprü ekstraları (yedek/kopya simler, örn.
+         splitworks-yedek, bimball-dogru) listeye sızmasın — yalnız
+         PROTO_SIMLER üyeleri görünür. */
+      if (PROTO_SIMLER.indexOf(ad.toLowerCase()) < 0) return;
       gorulen[ad.toLowerCase()] = true;
       satirlar.push({ ad: ad, yol: f.path || "", boyut: girisBoyut(f), tarih: girisTarih(f), meta: f.simMeta || null });
     });
@@ -1993,7 +2009,12 @@ function prototipler() {
     hub.forEach(function (e) {
       var ad = girisAdi(e);
       if (!ad || !/\.html?$/i.test(ad)) return;
-      if (PROTO_SIMLER.indexOf(ad.toLowerCase()) >= 0) return;
+      /* v41 hazırlığı: eskiden PROTO_SIMLER dışındaki hub .html dosyaları da
+         (qqbluel-yeni, zuno-duzeltme, zuno-sifir8, splitworks-yedek) ayrı
+         satır olarak ekleniyordu; kullanıcı emriyle liste yalnız onaylı
+         11 prototipten oluşur — üye olmayan hub dosyası satıra dönüşmez. */
+      if (PROTO_SIMLER.indexOf(ad.toLowerCase()) < 0) return;
+      if (hubHarita[ad.toLowerCase()] && hubSatirlar.some(function (s) { return s.ad.toLowerCase() === ad.toLowerCase(); })) return;
       hubSatirlar.push({ ad: ad, yol: e.path || ("F:\\Muse\\ajanlar\\uretim\\oyun\\hub\\" + ad), boyut: girisBoyut(e), tarih: girisTarih(e), meta: null });
     });
     /* v36: hub satırlarında referans video düğmesi — gömü tembel yüklenir:
