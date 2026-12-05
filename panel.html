@@ -406,8 +406,8 @@
   <div class="card" id="kartBizimOfis">
     <h2><span class="dot ok"></span>Bizim Ofis</h2>
     <div class="icerik">
-      <div class="sub">Kendi üç ajanımız — lülülü, videocu, gkk — posta kutusu durumundan canlı: kim yazıyor, kim uyuyor, kim karar bekliyor. Veri köprü /panel/summary'den gelir; ilk açılışta token bir kez girilir (paneldeki gibi).</div>
-      <p style="margin-top:10px"><a href="https://desktop-ne4l7pa.tail76627b.ts.net:8445/" target="_blank" rel="noopener" style="color:#93c5fd;font-weight:600">Bizim Ofisi aç →</a></p>
+      <div class="sub">Kendi üç ajanımız — lülülü, videocu, gkk — posta kutusu durumundan canlı: kim yazıyor, kim uyuyor, kim karar bekliyor. Veri ofis sunucusu üzerinden canlı gelir; köprü tokeni sunucudadır, ayrıca giriş gerekmez (yedek olarak panel tokeni bağlantıyla aktarılır).</div>
+      <p style="margin-top:10px"><a id="bizimOfisBaglanti" href="https://desktop-ne4l7pa.tail76627b.ts.net:8445/" target="_blank" rel="noopener" style="color:#93c5fd;font-weight:600">Bizim Ofisi aç →</a></p>
     </div>
   </div>
 
@@ -549,6 +549,18 @@ var baglantiPanel = document.getElementById("baglantiPanel");
 var baglantiBtn = document.getElementById("baglantiBtn");
 var baglantiUyari = document.getElementById("baglantiUyari");
 function token() { return (localStorage.getItem("kopruToken") || "").trim(); }
+/* Bizim Ofis bağlantısı: panelin tokenini URL parçası olarak ekler (ofis açılışta okuyup temizler) */
+(function () {
+  var a = document.getElementById("bizimOfisBaglanti");
+  if (!a) return;
+  function guncelle() {
+    var t = "";
+    try { t = token(); } catch (e) {}
+    a.href = "https://desktop-ne4l7pa.tail76627b.ts.net:8445/" + (t ? "#t=" + encodeURIComponent(t) : "");
+  }
+  a.addEventListener("click", guncelle);
+  guncelle();
+})();
 function baglantiDurumGuncelle() {
   var varMi = !!token();
   baglantiUyari.style.display = varMi ? "none" : "block";
