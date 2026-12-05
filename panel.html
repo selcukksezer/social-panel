@@ -145,6 +145,17 @@
     font-size: 11.5px; font-weight: 700; padding: 1px 7px; vertical-align: middle;
   }
   .rozet.sari { background: #a16207; }
+  /* 0906 paketler karti */
+  .paket-filtre { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .paket-filtre button { background: #1f242f; color: #cbd5e1; border: 1px solid #2b3242; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; box-shadow: none; }
+  .paket-filtre button.aktif { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .paket-satir { padding: 7px 0; border-bottom: 1px solid #20242f; font-size: 13px; }
+  .paket-satir:last-child { border-bottom: none; }
+  .paket-satir .ust { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+  .paket-satir .ad { font-family: Consolas, monospace; font-weight: 700; }
+  .paket-satir .tur { color: #93c5fd; font-size: 12px; }
+  .paket-satir .zaman { color: #7c8594; font-size: 12px; margin-left: auto; }
+  .paket-satir .not { color: #aab2c0; font-size: 12.5px; margin-top: 2px; word-break: break-word; }
   .rozet.kirmizi { background: #b91c1c; }
   .rozet.gri { background: #374151; }
   .faz-cubuk { height: 14px; background: #1c2230; border: 1px solid #262c3a; border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
@@ -451,6 +462,11 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card wide" id="kartPaketler">
+    <h2><span class="dot" id="noktaPaketler"></span>Paketler — Birleşme Durumu</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
 </div>
 
 <div class="grid sekme-sayfa" data-sayfa="mesajlar" hidden>
@@ -473,7 +489,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v41 (hazırlık — deploy edilmedi) · 5 Ara 2026 — v41: Üretim Galerisi'ne Stok Videolar bölümü (stok-20261205, 100 video); Prototipler listesi onaylı 11 prototipe indirildi (NovaV/Ocuz Abi çıktı, Nexusboxlab/Suika girdi, yedek/varyant satırları kapandı). Önceki: v40.1 — Perf grafikleri kesintiyi gösterir: köprü yeniden başlayınca çizgi kesilir, boşluk gölgelenir (öneri 21); Sıfır İhmal kartı köprü 2.7.11 alanlarına bağlandı (durumStale 30 dk kırmızı, Tailscale cihaz sayısı), eski köprüde statusReport'a düşer. Önceki: v40 — Sıfır İhmal: Ajan Canlılığı kartı (30 dk eşiği, İHMAL rozeti); v39.2 — tam rapor canlı tazeleme.</footer>
+<footer class="surum">Panel v43 · 5 Ara 2026 — v40.2 taşıması: Paketler kartı (/panel/packages tür filtresi, superseded/uygulanmaz gerekçesiyle) + PC kilidi kartı kullanıcı varlığı ve ekran işi yasağı (köprü 2.7.12 alanları, eski köprüde kilit durumuna düşer); v41 içeriği aynen: Stok Videolar bölümü (stok-20261205, 100 video) + onaylı 11 prototip listesi. Önceki: v41 — Stok Videolar bölümü, 11 prototip; v40.1 — Perf kesinti grafikleri, Sıfır İhmal köprü 2.7.11; v40 — Sıfır İhmal kartı.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1646,13 +1662,23 @@ function kilit() {
       return;
     }
     var html = "";
-    if (k.free) {
+    /* N-P3-4: kullanici varligi ayri alanlar; eski koprude alan yoksa
+       k.free'ye dusulur. Ekran isi karari screenAllowed'a dayanir. */
+    var kullaniciVar = !!(k.userPresent || k.backgroundOnly);
+    var ekranSerbest = (k.screenAllowed === undefined) ? !!k.free : !!k.screenAllowed;
+    if (k.free && kullaniciVar) {
+      html += '<div class="kv"><span class="k">Durum</span><span class="v"><span class="rozet sari">SERBEST — KULLANICI PC\'DE</span></span></div>';
+    } else if (k.free) {
       html += '<div class="kv"><span class="k">Durum</span><span class="v"><span class="rozet yesil">SERBEST</span></span></div>';
     } else {
       html += '<div class="kv"><span class="k">Durum</span><span class="v"><span class="rozet kirmizi">KİLİTLİ</span></span></div>';
       if (k.holder) html += '<div class="kv"><span class="k">Tutan</span><span class="v">' + esc(k.holder) + "</span></div>";
       if (k.task) html += '<div class="kv"><span class="k">İş</span><span class="v">' + esc(k.task) + "</span></div>";
     }
+    if (kullaniciVar) {
+      html += '<div class="kv"><span class="k">Kullanıcı</span><span class="v">' + esc(k.userNote || "PC'de") + (k.backgroundOnly ? " (arka plan only)" : "") + "</span></div>";
+    }
+    html += '<div class="kv"><span class="k">Ekran işi</span><span class="v">' + (ekranSerbest ? "serbest" : "yasak") + "</span></div>";
     if (k.since) {
       var t = Date.parse(k.since);
       html += '<div class="kv"><span class="k">' + (k.free ? "Serbest kalalı" : "Kilitli kalalı") + '</span><span class="v">' + esc(isNaN(t) ? String(k.since) : yasMetni(t)) + "</span></div>";
@@ -1661,8 +1687,82 @@ function kilit() {
     html += '<div class="kv"><span class="k">Bekleyen</span><span class="v">' +
       (bekleyen.length ? bekleyen.map(function (b) { return esc(String(b)); }).join(", ") : "yok") + "</span></div>";
     icerikKur("kartKilit", html);
-    nokta.className = k.free ? "dot ok" : "dot warn";
+    nokta.className = (k.free && !kullaniciVar) ? "dot ok" : "dot warn";
   }).catch(function (e) { kartHata("kartKilit", "noktaKilit", e); });
+}
+
+/* ---------- Paketler (0906: /panel/packages, tur filtresi + superseded) ---------- */
+var PAKET_FILTRE = ""; /* "" = varsayilan (hukumssuz workdir haric) */
+var PAKET_FILTRELER = [
+  ["", "Varsayılan"],
+  ["all", "Tümü"],
+  ["bridge-package", "Köprü paketi"],
+  ["game-patch", "Oyun yaması"],
+  ["design", "Tasarım"],
+  ["workdir", "Çalışma klasörü"]
+];
+function paketDurumRozet(durum) {
+  if (durum === "merged") return '<span class="rozet yesil">birleşti</span>';
+  if (durum === "superseded") return '<span class="rozet sari">yerine yenisi geçti</span>';
+  if (durum === "not-applicable") return '<span class="rozet gri">uygulanmaz</span>';
+  if (durum === "pending") return '<span class="rozet">bekliyor</span>';
+  return '<span class="rozet gri">bilinmiyor</span>';
+}
+function paketler() {
+  var govde = {};
+  if (PAKET_FILTRE) govde.kind = PAKET_FILTRE;
+  return post("/panel/packages", govde).then(function (d) {
+    d = d || {};
+    var liste = Array.isArray(d.packages) ? d.packages : [];
+    var mc = d.mergeCounts || null;
+    var html = '<div class="paket-filtre">' + PAKET_FILTRELER.map(function (f) {
+      return '<button type="button" data-kind="' + esc(f[0]) + '"' +
+        (PAKET_FILTRE === f[0] ? ' class="aktif"' : "") + ">" + esc(f[1]) + "</button>";
+    }).join("") + "</div>";
+    if (mc) {
+      html += '<div class="faz-satir"><span><span class="faz-buyuk">' + (d.listedPackages != null ? d.listedPackages : liste.length) +
+        "</span> listelenen / " + (d.totalPackages != null ? d.totalPackages : liste.length) + " toplam</span>" +
+        "<span>" + (mc.merged || 0) + " birleşti</span>" +
+        "<span>" + (mc.superseded || 0) + " yerine yenisi geçti</span>" +
+        "<span>" + (mc.notApplicable || 0) + " uygulanmaz</span>" +
+        "<span>" + (mc.pending || 0) + " bekliyor</span>" +
+        "<span>" + (mc.unknown || 0) + " bilinmiyor</span></div>";
+    } else {
+      /* Eski kopru: filtre + sayac alanlari yok; varsayilan gorunumde
+         hukumssuz workdir istemci tarafinda elenir. */
+      if (!PAKET_FILTRE) {
+        liste = liste.filter(function (p) {
+          return !(p.kind === "workdir" && (p.mergeState || "unknown") === "unknown");
+        });
+      }
+      html += '<div class="sub">Eski köprü: tür filtresi panelde uygulanıyor; superseded durumu köprü 2.7.12 ile görünür.</div>';
+    }
+    if (d.truncated) html += '<div class="sub">Tarama süre sınırına takıldı; liste eksik olabilir.</div>';
+    var goster = liste.slice(0, 100);
+    html += goster.map(function (p) {
+      var t = Date.parse(p.modified || "");
+      var satir = '<div class="paket-satir"><div class="ust"><span class="ad">' + esc(p.name) + "</span>" +
+        '<span class="tur">' + esc(p.kind || "") + "</span>" + paketDurumRozet(p.mergeState || "unknown") +
+        '<span class="zaman">' + esc(isNaN(t) ? "" : yasMetni(t)) + "</span></div>";
+      if (p.mergeNote) satir += '<div class="not">' + esc(p.mergeNote) + "</div>";
+      return satir + "</div>";
+    }).join("");
+    if (liste.length > goster.length) {
+      html += '<div class="sub">İlk ' + goster.length + " paket gösteriliyor; toplam " + liste.length + ".</div>";
+    }
+    if (!liste.length) html += '<div class="bos">Bu filtrede paket yok.</div>';
+    if (icerikKur("kartPaketler", html)) {
+      var dugmeler = document.getElementById("kartPaketler").querySelectorAll(".paket-filtre button");
+      Array.prototype.forEach.call(dugmeler, function (b) {
+        b.addEventListener("click", function () {
+          PAKET_FILTRE = b.getAttribute("data-kind") || "";
+          paketler();
+        });
+      });
+    }
+    document.getElementById("noktaPaketler").className =
+      (mc && (mc.unknown || 0) > 0) ? "dot warn" : "dot ok";
+  }).catch(function (e) { kartHata("kartPaketler", "noktaPaketler", e); });
 }
 
 /* ---------- Posta kutuları ---------- */
@@ -2604,7 +2704,7 @@ function yenile() {
   _ozetP = null; _uretimP = null; /* P6-37: her döngü taze özet/üretim çeker, döngü içi kartlar paylaşır */
   var gorevler = [saglik()];
   if (token()) {
-    gorevler.push(canlilik(), bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), mesajlar(), galeri(), prototipler());
+    gorevler.push(canlilik(), bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), paketler(), mesajlar(), galeri(), prototipler());
   } else {
     icerikKur("kartCanlilik", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
@@ -2615,6 +2715,7 @@ function yenile() {
     icerikKur("kartLgs", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartKilit", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartPosta", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
+    icerikKur("kartPaketler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartMesaj", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartGaleri", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
     icerikKur("kartPrototip", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
