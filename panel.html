@@ -12,6 +12,31 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Muse Kontrol Paneli</title>
+<script>
+/* Toplanti bildirimi derin baglantisi: panel #toplanti isaretiyle (veya
+   ?git=toplanti ile) acilirsa dogrudan Bizim Ofis'in toplanti bolumune zipla.
+   iOS PWA'da servis calisaninin baska kokene openWindow cagrisi guvenilmez
+   oldugu icin bildirim panel kokenli URL acar; ziplatmayi panel kendisi yapar. */
+(function () {
+  var OFIS_TOPLANTI = 'https://desktop-ne4l7pa.tail76627b.ts.net:8445/#toplanti';
+  function kontrol() {
+    try {
+      var h = (location.hash || '').toLowerCase();
+      var git = '';
+      try { git = new URLSearchParams(location.search).get('git') || ''; } catch (e) {}
+      if (h.indexOf('toplanti') >= 0 || git === 'toplanti') {
+        location.replace(OFIS_TOPLANTI);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  if (!kontrol()) {
+    window.addEventListener('hashchange', kontrol);
+    window.addEventListener('pageshow', kontrol);
+  }
+})();
+</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
