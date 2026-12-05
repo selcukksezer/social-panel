@@ -473,7 +473,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v41 (hazırlık — deploy edilmedi) · 5 Ara 2026 — v41: Üretim Galerisi'ne Stok Videolar bölümü (stok-20261205, 100 video); Prototipler listesi onaylı 11 prototipe indirildi (NovaV/Ocuz Abi çıktı, Nexusboxlab/Suika girdi, yedek/varyant satırları kapandı). Önceki: v40.1 — Perf grafikleri kesintiyi gösterir: köprü yeniden başlayınca çizgi kesilir, boşluk gölgelenir (öneri 21); Sıfır İhmal kartı köprü 2.7.11 alanlarına bağlandı (durumStale 30 dk kırmızı, Tailscale cihaz sayısı), eski köprüde statusReport'a düşer. Önceki: v40 — Sıfır İhmal: Ajan Canlılığı kartı (30 dk eşiği, İHMAL rozeti); v39.2 — tam rapor canlı tazeleme.</footer>
+<footer class="surum">Panel v42 · 5 Ara 2026 — v42: Prototipler listesi yalnız kullanıcının onayladığı 9 prototipe indirildi (tater2 ve suika çıktı; sim dosyalarına dokunulmadı). Önceki: v41 — Üretim Galerisi'ne Stok Videolar bölümü (stok-20261205, 100 video); Prototipler listesi onaylı 11 prototipe indirildi (NovaV/Ocuz Abi çıktı, Nexusboxlab/Suika girdi, yedek/varyant satırları kapandı). Önceki: v40.1 — Perf grafikleri kesintiyi gösterir: köprü yeniden başlayınca çizgi kesilir, boşluk gölgelenir (öneri 21); Sıfır İhmal kartı köprü 2.7.11 alanlarına bağlandı (durumStale 30 dk kırmızı, Tailscale cihaz sayısı), eski köprüde statusReport'a düşer. Önceki: v40 — Sıfır İhmal: Ajan Canlılığı kartı (30 dk eşiği, İHMAL rozeti); v39.2 — tam rapor canlı tazeleme.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -1929,10 +1929,10 @@ document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
    gömüsü (embed/v2, MANIFEST'teki video ID'leri); embed.js yalnız ilk
    açmada bir kez yüklenir, gömü yüklenemezse "TikTok'ta aç" bağlantısı
    kalır. Yalnız hub grubunda; teslim listesine dokunulmadı. */
-/* v41 hazırlığı (kullanıcı emri 2026-12-05 09:32–09:33): panelde yalnız
-   onaylı 11 prototip görünür — NovaV ve Ocuz Abi çıkarıldı (iptal edilmişti),
-   Nexusboxlab ve Suika listeye eklendi. */
-var PROTO_SIMLER = ["tater.html", "bongo.html", "tater2.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "nexusboxlab.html", "suika.html"];
+/* v42 (kullanıcı emri 2026-12-05 09:59): panelde yalnız kullanıcının
+   ONAYLADIĞI 9 prototip görünür — tater2 ve suika çıkarıldı (v41'de 11'di;
+   NovaV/Ocuz Abi zaten yoktu). Sim dosyalarına dokunulmadı. */
+var PROTO_SIMLER = ["tater.html", "bongo.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "nexusboxlab.html"];
 /* v36: hub prototiplerinin TikTok referans videoları (MANIFEST.md'den; video ID'leri
    indirilen en çok izlenen videolara ait). Ocuz Abi'nin referansı yok — haritada
    olmayan simde düğme çıkmaz. */
