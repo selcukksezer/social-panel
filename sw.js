@@ -15,8 +15,18 @@ self.addEventListener('push', function (event) {
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var url = (event.notification.data && event.notification.data.url) || 'panel.html';
+  var crossOrigin = false;
+  try {
+    var u = new URL(url, self.location.href);
+    crossOrigin = u.origin !== self.location.origin;
+  } catch (e) {}
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      if (crossOrigin) {
+        /* Farklı kökenli bağlantı (örn. toplantı bildirimi -> Bizim Ofis):
+           panel penceresini ezmeden yeni pencerede aç. */
+        if (clients.openWindow) return clients.openWindow(url);
+      }
       for (var i = 0; i < list.length; i++) {
         var c = list[i];
         if ('focus' in c) {
