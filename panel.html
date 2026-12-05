@@ -2821,6 +2821,15 @@ setInterval(yenile, 15000);
       if (!r.ok) throw new Error("push servisi " + r.status);
       var j = await r.json();
       var sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        var curKey = sub.options && sub.options.applicationServerKey;
+        var ayni = false;
+        if (curKey) {
+          var ka = new Uint8Array(curKey), kb = urlB64ToUint8Array(j.publicKey);
+          ayni = ka.length === kb.length && ka.every(function (v, i) { return v === kb[i]; });
+        }
+        if (!ayni) { await sub.unsubscribe(); sub = null; }
+      }
       if (!sub) {
         sub = await reg.pushManager.subscribe({
           userVisibleOnly: true,
