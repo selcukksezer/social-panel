@@ -502,6 +502,11 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card wide" id="kartOfisOperasyon">
+    <h2><span class="dot" id="noktaOfisOp"></span>Ofis Operasyon Özeti (v3 — Yedek, İstisna, Karar, 3-Hat)</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
 </div>
 
 <div class="grid sekme-sayfa" data-sayfa="mesajlar" hidden>
@@ -2784,13 +2789,48 @@ document.getElementById("gorevGonderBtn").addEventListener("click", gorevGonder)
 document.getElementById("restartBtn").addEventListener("click", kopruRestart);
 gorevSecimiDoldur();
 
+function ofisOperasyon() {
+  var OFIS_BASE = "https://desktop-ne4l7pa.tail76627b.ts.net:8445";
+  function al(yol) {
+    return fetch(OFIS_BASE + yol, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+  return Promise.all([
+    al("/veri/operations-protocol"),
+    al("/veri/yedek-durum"),
+    al("/veri/gunluk-ozet"),
+    al("/veri/istisna-kuyrugu"),
+    al("/veri/kararlar")
+  ]).then(function (arr) {
+    var proto = arr[0] || {}, yedek = arr[1] || {}, ozet = arr[2] || {}, istisna = arr[3] || {}, karar = arr[4] || {};
+    var h = '<div class="satir"><span>Protokol: <b>v' + esc(proto.version || "?") + '</b></span>' +
+      '<span>Yedek: <b>' + esc(yedek.saglam || 0) + '/' + esc(yedek.toplam || 0) + ' sağlam</b></span>' +
+      '<span>İstisna: <b>' + esc(istisna.toplam || 0) + '</b></span>' +
+      '<span>K28 Karar: <b>' + esc(karar.gecerli || 0) + ' geçerli / ' + esc(karar.toplam || 0) + '</b>' +
+      (karar.celiskili ? ' (' + esc(karar.celiskili) + ' çelişki)' : '') + '</span></div>';
+    var hatlar = ozet.hatlar || {};
+    Object.keys(hatlar).forEach(function (ajan) {
+      var x = hatlar[ajan] || {}, b = x.baglantiNabiz || {}, m = x.anlamliIlerleme || {}, g = x.bildirimGrubu || {};
+      h += '<div class="satir"><span><b>' + esc(ajan) + '</b> · Nabız: ' + esc(b.saglik || "?") + '</span>' +
+        '<span>Teslim: ' + esc(m.teslimKanitliBiten || 0) + ' · Aktif: ' + esc(m.aktifIs || 0) + ' · Bekleyen: ' + esc(m.bekleyen || 0) + ' · İstisna: ' + esc(m.istisnaSayisi || 0) + ' · 24s Bildirim: ' + esc(g.total || 0) + '</span></div>';
+    });
+    document.getElementById("noktaOfisOp").className = (yedek.bozuk > 0 || karar.celiskili > 0) ? "dot warn" : "dot ok";
+    icerikKur("kartOfisOperasyon", h);
+  }).catch(function (e) {
+    document.getElementById("noktaOfisOp").className = "dot bad";
+    icerikKur("kartOfisOperasyon", '<div class="hata">Ofis operasyon özeti alınamadı (' + esc((e && e.message) || "bağlantı hatası") + '). Tailscale veya Ofis 8445 açık olmalı.</div>');
+  });
+}
+
 /* ---------- Yenileme (sessiz: "Yükleniyor" ara ekranı yok, aynı içerik DOM'a yazılmaz) ---------- */
 var yenileniyor = false;
 function yenile() {
   if (yenileniyor) return;
   yenileniyor = true;
   _ozetP = null; _uretimP = null; /* P6-37: her döngü taze özet/üretim çeker, döngü içi kartlar paylaşır */
-  var gorevler = [saglik()];
+  var gorevler = [saglik(), ofisOperasyon()];
   if (token()) {
     gorevler.push(canlilik(), bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), paketler(), mesajlar(), galeri(), prototipler());
   } else {
