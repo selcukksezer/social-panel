@@ -348,6 +348,23 @@
   .balon-govde ul { margin: 3px 0 3px 18px; }
   .balon-govde li { margin: 2px 0; }
   .bos-metin { font-size: 12px; color: #596273; font-style: italic; }
+  .satir { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid #20242f; font-size: 13px; }
+  .satir:last-child { border-bottom: none; }
+  .uyari-kutu {
+    background: rgba(234, 179, 8, .12); border: 1px solid rgba(234, 179, 8, .4);
+    color: #fde68a; border-radius: 9px; padding: 9px 12px; font-size: 12.5px; margin-top: 10px;
+  }
+  .bilgi-kutu {
+    background: rgba(59, 130, 246, .12); border: 1px solid rgba(59, 130, 246, .35);
+    color: #bfdbfe; border-radius: 9px; padding: 9px 12px; font-size: 12.5px; margin-top: 10px;
+  }
+  .op-alt-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 8px; }
+  .op-kutu { background: #11141a; border: 1px solid #262c3a; border-radius: 10px; padding: 10px 12px; }
+  .op-kutu .bas { font-size: 12px; font-weight: 700; color: #93c5fd; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .6px; }
+  .hash-etiket { font-family: Consolas, monospace; font-size: 11px; color: #93c5fd; background: #172033; border: 1px solid #283652; border-radius: 6px; padding: 2px 6px; }
+  .btn-kucuk { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+  .btn-ikincil { background: #1f242f; border: 1px solid #2b3242; color: #cbd5e1; box-shadow: none; }
+  .btn-ikincil:hover { background: #262d3d; }
   @media (max-width: 560px) {
     body { padding: 16px 14px 36px; }
     .tokenbox input { width: 100%; }
@@ -384,15 +401,24 @@
   <h2>Bağlantı Ayarları</h2>
   <div class="alanlar">
     <div class="tokenbox">
-      <label for="token">Köprü tokeni</label>
-      <input type="password" id="token" placeholder="tokeni buraya yapıştır" autocomplete="off">
+      <label for="baglantiMod">Bağlantı modu</label>
+      <select id="baglantiMod" style="width:260px">
+        <option value="ofis">Bizim Ofis Tailscale Proxy (önerilen)</option>
+        <option value="manuel">Yedek / Manuel Token (localStorage)</option>
+      </select>
+    </div>
+    <div class="tokenbox" id="tokenKutu">
+      <label for="token">Köprü tokeni (yedek)</label>
+      <input type="password" id="token" placeholder="yalnızca yedek/manuel modda" autocomplete="off">
+      <button type="button" id="tokenTemizleBtn" class="btn-kucuk btn-ikincil" title="localStorage tokenini sil">Temizle</button>
     </div>
     <div class="tokenbox" id="adresKutu">
       <label for="adres">Köprü adresi</label>
       <input type="text" id="adres" autocomplete="off" style="width:300px">
     </div>
   </div>
-  <div class="not">Token yalnızca bu tarayıcının localStorage alanında saklanır; sayfaya gömülü değildir ve kimseyle paylaşılmaz.</div>
+  <div class="bilgi-kutu" id="ofisProxyBilgi">Tailscale / Bizim Ofis sunucu-tarafı oturumu tercih edilir; köprü tokeni tarayıcıda tutulmaz.</div>
+  <div class="uyari-kutu" id="manuelTokenUyari" hidden>Uyarı: Yedek/manuel moddasınız. Token bu tarayıcının <code>localStorage</code> alanında saklanır; mümkün olduğunca Bizim Ofis Tailscale proxy/oturum akışını tercih edin.</div>
 </section>
 
 <nav class="sekmeler" id="sekmeler">
@@ -414,7 +440,7 @@
   </div>
 
   <div class="card" id="kartKota">
-    <h2><span class="dot" id="noktaKota"></span>PC Kullanım Kotası (günlük 5 saat)</h2>
+    <h2><span class="dot" id="noktaKota"></span>Kaynak Valfi &amp; Hata Bütçesi (5 saatlik PC kotası)</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
@@ -431,9 +457,29 @@
   <div class="card" id="kartBizimOfis">
     <h2><span class="dot ok"></span>Bizim Ofis</h2>
     <div class="icerik">
-      <div class="sub">Kendi üç ajanımız — lülülü, videocu, gkk — posta kutusu durumundan canlı: kim yazıyor, kim uyuyor, kim karar bekliyor. Veri ofis sunucusu üzerinden canlı gelir; köprü tokeni sunucudadır, ayrıca giriş gerekmez (yedek olarak panel tokeni bağlantıyla aktarılır).</div>
+      <div class="sub">Kendi üç ajanımız — lülülü, videocu, gkk — posta kutusu durumundan canlı: kim yazıyor, kim uyuyor, kim karar bekliyor. Veri ofis sunucusu üzerinden canlı gelir; köprü tokeni sunucudadır, ayrıca giriş gerekmez (yedek/manuel modda token yalnızca kullanıcı isterse aktarılır).</div>
       <p style="margin-top:10px"><a id="bizimOfisBaglanti" href="https://desktop-ne4l7pa.tail76627b.ts.net:8445/" target="_blank" rel="noopener" style="color:#93c5fd;font-weight:600">Bizim Ofisi aç →</a></p>
     </div>
+  </div>
+
+  <div class="card wide" id="kartOfisOperasyon">
+    <h2><span class="dot" id="noktaOfisOp"></span>Yedek &amp; Geri Yükleme Doğrulama + Günlük Yönetici Özeti</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
+  <div class="card wide" id="kartIstisnaKuyrugu">
+    <h2><span class="dot" id="noktaIstisna"></span>Görev Sahiplenme &amp; İstisna Kuyruğu</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
+  <div class="card" id="kartKararKayitlari">
+    <h2><span class="dot" id="noktaKarar"></span>Karar Kayıtları</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
+  <div class="card" id="kartOnayKapisi">
+    <h2><span class="dot" id="noktaOnay"></span>Kuru Çalışma &amp; Riskli İşlem Onay Kapısı</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
 </div>
@@ -502,11 +548,6 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
-  <div class="card wide" id="kartOfisOperasyon">
-    <h2><span class="dot" id="noktaOfisOp"></span>Ofis Operasyon Özeti (v3 — Yedek, İstisna, Karar, 3-Hat)</h2>
-    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
-  </div>
-
 </div>
 
 <div class="grid sekme-sayfa" data-sayfa="mesajlar" hidden>
@@ -529,7 +570,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v44 · 5 Ara 2026 — 2.7.13 packages: tüm tarama/listelenen etiketleri, unknown alt nedenleri (kayıt yok/açık unknown/geçersiz kayıt), boyut kesintisi satır işareti, sayım hatasında toplam yerine hata (köprü 2.7.12 alanları, eski köprüde kilit durumuna düşer); v41 içeriği aynen: Stok Videolar bölümü (stok-20261205, 100 video) + onaylı 11 prototip listesi. Önceki: v41 — Stok Videolar bölümü, 11 prototip; v40.1 — Perf kesinti grafikleri, Sıfır İhmal köprü 2.7.11; v40 — Sıfır İhmal kartı.</footer>
+<footer class="surum">Panel v45 · 6 Ara 2026 — Tailscale / Bizim Ofis proxy oturum akışı (yedek/manuel token uyarılı), Ajan Canlılığı (nabız / anlamlı ilerleme / sonraki adım), Görev Sahiplenme &amp; İstisna Kuyruğu, Karar Kayıtları, Kaynak Valfi &amp; Hata Bütçesi + Dinamik Alt-Ajan Ölçeği, Kuru Çalışma &amp; Hash Onay Kapısı, Yedek Doğrulama + 3-Hat Günlük Yönetici Özeti.</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -539,6 +580,7 @@
 <script>
 "use strict";
 var HTTPS_KAPI = "https://desktop-ne4l7pa.tail76627b.ts.net:8443";
+var OFIS_BASE = "https://desktop-ne4l7pa.tail76627b.ts.net:8445";
 var sakliAdres = localStorage.getItem("kopruAdres") || "";
 var KOPRU = (location.protocol === "https:" ? (sakliAdres.indexOf("https://") === 0 ? sakliAdres : HTTPS_KAPI) : (sakliAdres || "http://100.86.231.18:8765")).replace(/\/+$/, "");
 var AJANLAR_YOL = "F:\\Muse\\ajanlar";
@@ -572,29 +614,49 @@ var YEDEK_AJANLAR = [
 ];
 var AJANLAR = null; /* ROLLER.md'den okununca dolar */
 
-/* ---------- Bağlantı paneli ---------- */
+/* ---------- Bağlantı paneli (Bizim Ofis Tailscale Proxy öncelikli) ---------- */
 var tokenInput = document.getElementById("token");
 var adresInput = document.getElementById("adres");
+var baglantiModSel = document.getElementById("baglantiMod");
+var tokenKutu = document.getElementById("tokenKutu");
+var tokenTemizleBtn = document.getElementById("tokenTemizleBtn");
+var ofisProxyBilgi = document.getElementById("ofisProxyBilgi");
+var manuelTokenUyari = document.getElementById("manuelTokenUyari");
 var baglantiPanel = document.getElementById("baglantiPanel");
 var baglantiBtn = document.getElementById("baglantiBtn");
 var baglantiUyari = document.getElementById("baglantiUyari");
+var _ofisProxyDurum = "bilinmiyor"; /* "bilinmiyor" | "aktif" | "yok" */
 function token() { return (localStorage.getItem("kopruToken") || "").trim(); }
-/* Bizim Ofis bağlantısı: panelin tokenini URL parçası olarak ekler (ofis açılışta okuyup temizler) */
+function baglantiModu() {
+  var m = localStorage.getItem("kopruBaglantiMod");
+  if (m === "manuel" || m === "ofis") return m;
+  return "ofis";
+}
+function kopruErisimHazirMi() {
+  return (baglantiModu() === "ofis" && _ofisProxyDurum === "aktif") || !!token();
+}
+/* Bizim Ofis bağlantısı: sunucu oturumu tercih edilir; yalnızca yedek/manuel modda token aktarılır */
 (function () {
   var a = document.getElementById("bizimOfisBaglanti");
   if (!a) return;
   function guncelle() {
     var t = "";
-    try { t = token(); } catch (e) {}
-    a.href = "https://desktop-ne4l7pa.tail76627b.ts.net:8445/" + (t ? "#t=" + encodeURIComponent(t) : "");
+    try { if (baglantiModu() === "manuel") t = token(); } catch (e) {}
+    a.href = OFIS_BASE + "/" + (t ? "#t=" + encodeURIComponent(t) : "");
   }
   a.addEventListener("click", guncelle);
   guncelle();
 })();
 function baglantiDurumGuncelle() {
-  var varMi = !!token();
-  baglantiUyari.style.display = varMi ? "none" : "block";
-  if (!varMi) baglantiPanel.hidden = false; /* token yoksa bölüm açık kalsın */
+  var mod = baglantiModu();
+  var tVar = !!token();
+  if (baglantiModSel) baglantiModSel.value = mod;
+  if (tokenKutu) tokenKutu.style.display = (mod === "manuel" || tVar) ? "flex" : "none";
+  if (ofisProxyBilgi) ofisProxyBilgi.hidden = (mod === "manuel");
+  if (manuelTokenUyari) manuelTokenUyari.hidden = (mod !== "manuel" && !tVar);
+  var uyariGoster = (mod === "manuel" && !tVar) || (mod === "ofis" && _ofisProxyDurum === "yok" && !tVar);
+  baglantiUyari.style.display = uyariGoster ? "block" : "none";
+  if (mod === "manuel" && !tVar) baglantiPanel.hidden = false;
   baglantiBtn.classList.toggle("acik", !baglantiPanel.hidden);
 }
 tokenInput.value = localStorage.getItem("kopruToken") || "";
@@ -607,6 +669,24 @@ tokenInput.addEventListener("input", function () {
   localStorage.setItem("kopruToken", tokenInput.value.trim());
   baglantiDurumGuncelle();
 });
+if (baglantiModSel) {
+  baglantiModSel.addEventListener("change", function () {
+    localStorage.setItem("kopruBaglantiMod", baglantiModSel.value);
+    _ofisProxyDurum = "bilinmiyor";
+    baglantiDurumGuncelle();
+    yenile();
+  });
+}
+if (tokenTemizleBtn) {
+  tokenTemizleBtn.addEventListener("click", function () {
+    localStorage.removeItem("kopruToken");
+    localStorage.setItem("kopruBaglantiMod", "ofis");
+    tokenInput.value = "";
+    _ofisProxyDurum = "bilinmiyor";
+    baglantiDurumGuncelle();
+    yenile();
+  });
+}
 adresInput.value = KOPRU;
 if (location.protocol === "https:") { document.getElementById("adresKutu").style.display = "none"; }
 adresInput.addEventListener("change", function () {
@@ -619,7 +699,7 @@ baglantiBtn.addEventListener("click", function () {
   baglantiPanel.hidden = !baglantiPanel.hidden;
   baglantiBtn.classList.toggle("acik", !baglantiPanel.hidden);
 });
-baglantiPanel.hidden = !!token(); /* token kayıtlıysa kapalı, yoksa açık başla */
+baglantiPanel.hidden = true;
 baglantiDurumGuncelle();
 
 /* ---------- Yardımcılar ---------- */
@@ -684,9 +764,24 @@ function boyutMetni(b) {
   return (Math.round(n / 104857.6) / 10).toLocaleString("tr-TR") + " MB";
 }
 
-function post(yol, govde) {
+function jsonCevapOku(r) {
+  return r.text().then(function (txt) {
+    var j = null;
+    try { j = JSON.parse(txt); } catch (e) { /* gövde JSON değil */ }
+    if (!r.ok) {
+      var msg = (j && (j.error || j.message)) || ("HTTP " + r.status);
+      var err = new Error(msg);
+      err.status = r.status;
+      throw err;
+    }
+    if (j && j.ok === false) throw new Error(j.error || j.message || "köprü hatası");
+    return unwrap(j);
+  });
+}
+
+function directPost(yol, govde) {
   var t = token();
-  if (!t) return Promise.reject(new Error("token girilmedi"));
+  if (!t) return Promise.reject(new Error("köprü tokeni girilmedi (yedek mod)"));
   return fetch(KOPRU + yol, {
     method: "POST",
     headers: {
@@ -694,18 +789,78 @@ function post(yol, govde) {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(govde || {})
-  }).then(function (r) {
-    return r.text().then(function (txt) {
-      var j = null;
-      try { j = JSON.parse(txt); } catch (e) { /* gövde JSON değil */ }
-      if (!r.ok) {
-        var msg = (j && (j.error || j.message)) || ("HTTP " + r.status);
-        throw new Error(msg);
+  }).then(jsonCevapOku);
+}
+
+function post(yol, govde) {
+  if (baglantiModu() === "ofis" && _ofisProxyDurum !== "yok") {
+    return fetch(OFIS_BASE + "/kopru" + yol, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(govde || {})
+    }).then(jsonCevapOku).then(function (res) {
+      _ofisProxyDurum = "aktif";
+      baglantiDurumGuncelle();
+      return res;
+    }).catch(function (e) {
+      if (e && (e.status === 404 || e.status === 405 || !e.status)) {
+        _ofisProxyDurum = "yok";
+        baglantiDurumGuncelle();
+        if (token()) return directPost(yol, govde);
       }
-      if (j && j.ok === false) throw new Error(j.error || j.message || "köprü hatası");
-      return unwrap(j);
+      if (token() && e && e.status === 401) return directPost(yol, govde);
+      throw e;
     });
+  }
+  return directPost(yol, govde);
+}
+
+function ofisGet(yol) {
+  return fetch(OFIS_BASE + yol, { cache: "no-store", credentials: "include" }).then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
   });
+}
+function ofisPost(yol, govde) {
+  return fetch(OFIS_BASE + yol, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(govde || {})
+  }).then(jsonCevapOku);
+}
+
+/* Bizim Ofis v3 operasyonel uçları: aynı yenileme döngüsünde tek sefer çekilip paylaşılır. */
+var _ofisP = null, _ofisZaman = 0;
+function ofisVeriTopla() {
+  var simdi = Date.now();
+  if (_ofisP && simdi - _ofisZaman < 10000) return _ofisP;
+  _ofisZaman = simdi;
+  function opsiyonel(yol) { return ofisGet(yol).catch(function () { return null; }); }
+  _ofisP = Promise.all([
+    ofisGet("/veri/operations-protocol"),
+    ofisGet("/veri/yedek-durum"),
+    ofisGet("/veri/gunluk-ozet"),
+    ofisGet("/veri/istisna-kuyrugu"),
+    ofisGet("/veri/kararlar"),
+    opsiyonel("/veri/tailscale-durum"),
+    opsiyonel("/veri/kaynak-valfi"),
+    opsiyonel("/veri/onay-kapisi")
+  ]).then(function (arr) {
+    return {
+      proto: arr[0] || {},
+      yedek: arr[1] || {},
+      ozet: arr[2] || {},
+      istisna: arr[3] || {},
+      karar: arr[4] || {},
+      tailscale: arr[5] || null,
+      valf: arr[6] || null,
+      onay: arr[7] || null
+    };
+  });
+  _ofisP.catch(function () { _ofisP = null; });
+  return _ofisP;
 }
 
 /* ---------- P6-37/38 yoklama uyumu (köprü 2.7.9) ----------
@@ -747,21 +902,34 @@ function kartHata(kartId, noktaId, e) {
   document.getElementById(noktaId).className = "dot bad";
 }
 
-/* ---------- Sağlık (tokensiz) ---------- */
+/* ---------- Sağlık (Bizim Ofis Proxy öncelikli) ---------- */
 function saglik() {
   var nokta = document.getElementById("saglikNokta");
   var durum = document.getElementById("kopruDurum");
-  return fetch(KOPRU + "/health")
-    .then(function (r) { return r.json(); })
-    .then(function (j) {
-      var d = unwrap(j) || {};
+  var proxyP = (baglantiModu() === "ofis")
+    ? fetch(OFIS_BASE + "/kopru/health", { credentials: "include", cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(function (j) { _ofisProxyDurum = "aktif"; baglantiDurumGuncelle(); return { kaynak: "Bizim Ofis Proxy", veri: unwrap(j) || {} }; })
+        .catch(function () {
+          _ofisProxyDurum = "yok";
+          baglantiDurumGuncelle();
+          return fetch(KOPRU + "/health").then(function (r) { return r.json(); }).then(function (j) {
+            return { kaynak: token() ? "Yedek Manuel Token" : "Doğrudan Köprü (tokensiz)", veri: unwrap(j) || {} };
+          });
+        })
+    : fetch(KOPRU + "/health").then(function (r) { return r.json(); }).then(function (j) {
+        return { kaynak: "Yedek Manuel Token", veri: unwrap(j) || {} };
+      });
+  return proxyP
+    .then(function (sonuc) {
+      var d = sonuc.veri || {};
       var sinif, metin;
       if (d.running && !d.paused) {
         sinif = "dot ok";
-        metin = "Köprü <b>çalışıyor</b> · sürüm <b>" + esc(d.version || "?") + "</b>";
+        metin = "Köprü <b>çalışıyor</b> · sürüm <b>" + esc(d.version || "?") + "</b> · <span style=\"color:#93c5fd\">" + esc(sonuc.kaynak) + "</span>";
       } else if (d.running && d.paused) {
         sinif = "dot warn";
-        metin = "Köprü <b>duraklatıldı</b> · sürüm <b>" + esc(d.version || "?") + "</b>";
+        metin = "Köprü <b>duraklatıldı</b> · sürüm <b>" + esc(d.version || "?") + "</b> · <span style=\"color:#93c5fd\">" + esc(sonuc.kaynak) + "</span>";
       } else {
         sinif = "dot bad";
         metin = "Köprü yanıt veriyor ama <b>çalışmıyor</b>";
@@ -797,14 +965,19 @@ function bilgisayar() {
   }).catch(function (e) { kartHata("kartBilgisayar", "noktaBilgisayar", e); });
 }
 
-/* ---------- PC kullanım kotası: ajanlar\kullanim\YYYY-MM-DD.jsonl ---------- */
+/* ---------- Kaynak Valfi & Hata Bütçesi (5 saatlik PC kotası + dinamik alt-ajan ölçeği) ---------- */
 var KOTA_DK = 300;
 function kota() {
   var bugun = new Date();
   var pad = function (n) { return (n < 10 ? "0" : "") + n; };
   var gun = bugun.getFullYear() + "-" + pad(bugun.getMonth() + 1) + "-" + pad(bugun.getDate());
   var yol = "F:\\Muse\\ajanlar\\kullanim\\" + gun + ".jsonl";
-  return post("/files/read-text", { path: yol }).then(function (rd) {
+  var dosyaP = kopruErisimHazirMi()
+    ? post("/files/read-text", { path: yol }).catch(function () { return null; })
+    : Promise.resolve(null);
+  var ofisP = ofisVeriTopla().catch(function () { return null; });
+  return Promise.all([dosyaP, ofisP]).then(function (sonuclar) {
+    var rd = sonuclar[0], ofis = sonuclar[1] || {};
     var txt = "";
     if (typeof rd === "string") txt = rd;
     else if (rd) txt = rd.text || rd.content || "";
@@ -825,6 +998,7 @@ function kota() {
       veri[ad].adet += 1;
       if (k.is) veri[ad].isler.push(String(k.is));
     });
+    var toplamDk = 0;
     sira.forEach(function (ad) {
       var v = veri[ad], ars = v.araliklar.slice().sort(function (x, y) { return x[0] - y[0]; });
       var top = 0, cs = null, ce = null;
@@ -835,19 +1009,50 @@ function kota() {
       });
       if (cs !== null) top += ce - cs;
       v.dk = top / 60000;
+      toplamDk += v.dk;
     });
-    var html = sira.map(function (ad) {
-      var v = veri[ad];
-      var dkT = Math.round(v.dk);
-      var yuzde = Math.round(100 * v.dk / KOTA_DK); var cubuk = Math.min(100, yuzde); /* B76: yüzde gerçek değeri gösterir (742 dk → %247), çubuk %100'de kalır */
-      var sure = dkT >= 60 ? Math.floor(dkT / 60) + " sa " + (dkT % 60) + " dk" : dkT + " dk";
-      return '<div class="kv"><span class="k">' + esc(ad) + '</span><span class="v"><b>%' + yuzde + "</b> · " + sure + " · " + v.adet + " iş</span></div>" +
-        '<div style="background:#2b3242;border-radius:6px;height:10px;overflow:hidden;margin:2px 0 10px"><div style="height:10px;width:' + cubuk + '%;background:' + (yuzde >= 100 ? "#22c55e" : "#2563eb") + '"></div></div>';
-    }).join("");
+    var html = "";
+    if (txt) {
+      html += sira.map(function (ad) {
+        var v = veri[ad];
+        var dkT = Math.round(v.dk);
+        var yuzde = Math.round(100 * v.dk / KOTA_DK); var cubuk = Math.min(100, yuzde);
+        var sure = dkT >= 60 ? Math.floor(dkT / 60) + " sa " + (dkT % 60) + " dk" : dkT + " dk";
+        return '<div class="kv"><span class="k">' + esc(ad) + '</span><span class="v"><b>%' + yuzde + "</b> · " + sure + " · " + v.adet + " iş</span></div>" +
+          '<div style="background:#2b3242;border-radius:6px;height:10px;overflow:hidden;margin:2px 0 10px"><div style="height:10px;width:' + cubuk + '%;background:' + (yuzde >= 100 ? "#22c55e" : "#2563eb") + '"></div></div>';
+      }).join("");
+    } else {
+      html += '<div class="bos-metin">Bugün henüz PC kullanım kaydı yok.</div>';
+    }
+    var valf = ofis.valf || (ofis.proto && ofis.proto.kaynakValfi) || (ofis.ozet && ofis.ozet.kaynakValfi) || null;
+    var hataButce = (valf && (valf.hataButcesi || valf.errorBudget)) || (ofis.ozet && ofis.ozet.hataButcesi) || null;
+    var olcek = (valf && (valf.altAjanOlcegi || valf.subagentScale)) || (ofis.ozet && ofis.ozet.altAjanOlcegi) || null;
+    var valfDurum = (valf && (valf.durum || valf.state)) || (toplamDk >= KOTA_DK ? "kota-doldu" : "açık");
+    var valfRozet = valfDurum === "kapalı" || valfDurum === "donduruldu" ? "kirmizi" : (valfDurum === "kısıldı" || valfDurum === "tasarruf" ? "sari" : "yesil");
+    html += '<div class="bolum-baslik">Kaynak Valfi &amp; Hata Bütçesi</div>';
+    html += '<div class="kv"><span class="k">Valf durumu</span><span class="v"><span class="rozet ' + valfRozet + '">' + esc(valfDurum) + '</span></span></div>';
+    if (hataButce && typeof hataButce === "object") {
+      var kalanPct = hataButce.kalanYuzde != null ? hataButce.kalanYuzde : hataButce.remainingPercent;
+      var hataliSayi = hataButce.hatali != null ? hataButce.hatali : (SON_HATALI >= 0 ? SON_HATALI : null);
+      html += '<div class="kv"><span class="k">Hata bütçesi</span><span class="v">' +
+        (kalanPct != null ? "<b>%" + esc(kalanPct) + "</b> kalan" : "veri yok") +
+        (hataliSayi != null ? " · bugün " + esc(hataliSayi) + " hatalı" : "") + "</span></div>";
+    } else {
+      html += '<div class="kv"><span class="k">Hata bütçesi</span><span class="v">' +
+        (SON_HATALI >= 0 ? ("bugün " + esc(SON_HATALI) + " hatalı iş (ofis bütçe verisi bekleniyor)") : '<span class="rozet gri">veri yok</span>') + "</span></div>";
+    }
+    if (olcek && typeof olcek === "object") {
+      html += '<div class="kv"><span class="k">Dinamik alt-ajan ölçeği</span><span class="v"><b>' +
+        esc(olcek.aktif != null ? olcek.aktif : (olcek.active != null ? olcek.active : "?")) + " / " +
+        esc(olcek.maks != null ? olcek.maks : (olcek.max != null ? olcek.max : "?")) + "</b>" +
+        (olcek.mod ? " · " + esc(olcek.mod) : "") + "</span></div>";
+    } else {
+      html += '<div class="kv"><span class="k">Dinamik alt-ajan ölçeği</span><span class="v"><span class="rozet gri">veri yok</span> sabit 3 ajan (ofis ölçek verisi bekleniyor)</span></div>';
+    }
     icerikKur("kartKota", html);
-    document.getElementById("noktaKota").className = "dot ok";
+    document.getElementById("noktaKota").className = txt || valf ? "dot ok" : "dot warn";
   }).catch(function () {
-    icerikKur("kartKota", '<div class="bos-metin">Bugün henüz kullanım kaydı yok.</div>');
+    icerikKur("kartKota", '<div class="bos-metin">Kaynak valfi ve kota verisi şu an alınamadı.</div>');
     document.getElementById("noktaKota").className = "dot warn";
   });
 }
@@ -1657,8 +1862,13 @@ function durumBilgisi(a, gecenDk) {
   return null;
 }
 function canlilik() {
-  return ozetAl().then(function (d) {
-    d = d || {};
+  return Promise.all([
+    ozetAl(),
+    ofisVeriTopla().catch(function () { return null; })
+  ]).then(function (sonuclar) {
+    var d = sonuclar[0] || {};
+    var ofis = sonuclar[1] || {};
+    var hatlar = (ofis.ozet && ofis.ozet.hatlar) || {};
     var liste = Array.isArray(d.agents) ? d.agents : [];
     var uretimZamani = d.generatedAt ? Date.parse(d.generatedAt) : 0;
     var gecenDk = uretimZamani ? Math.max(0, (Date.now() - uretimZamani) / 60000) : 0;
@@ -1671,32 +1881,64 @@ function canlilik() {
     } else {
       satirlar = liste.map(function (a) {
         var ad = a.name || a.box || "?";
+        var kutuAd = String(a.box || "").toLowerCase();
+        var hatVeri = hatlar[ad] || hatlar[kutuAd] || hatlar[String(ad).toLowerCase()] || {};
+        var nabiz = hatVeri.baglantiNabiz || {};
+        var ilerleme = hatVeri.anlamliIlerleme || {};
         var baslik = esc(ad) + ' <span class="rol">kutu: ' + esc(a.box || "") + "</span>";
         var bilgi = durumBilgisi(a, gecenDk);
         if (bilgi && typeof a.durumStaleThresholdMinutes === "number" && a.durumStaleThresholdMinutes > 0) gecerliEsik = bilgi.esik;
+
+        var nabizRozet = "";
+        var nabizMetin = "";
         if (!bilgi) {
           veriYokVar = true;
-          return '<div class="kv"><span class="k">' + baslik + '</span><span class="v"><span class="rozet gri">veri yok</span> durum raporu bulunamadı</span></div>';
-        }
-        if (bilgi.dosyaYok) {
+          nabizRozet = '<span class="rozet gri">veri yok</span>';
+          nabizMetin = "durum raporu bulunamadı";
+        } else if (bilgi.dosyaYok) {
           ihmalVar = true;
-          return '<div class="kv ihmal"><span class="k">' + baslik + '</span><span class="v"><span class="rozet kirmizi">İHMAL</span> durum raporu bulunamadı</span></div>';
+          nabizRozet = '<span class="rozet kirmizi">İHMAL</span>';
+          nabizMetin = "durum raporu bulunamadı";
+        } else {
+          var sure = sureMetni(Math.round(bilgi.yasDk * 60000));
+          if (bilgi.bayat) {
+            ihmalVar = true;
+            nabizRozet = '<span class="rozet kirmizi">İHMAL</span>';
+            nabizMetin = "son bağlantı: " + esc(sure) + " önce";
+          } else {
+            nabizRozet = '<span class="rozet yesil">canlı</span>';
+            nabizMetin = "son bağlantı: " + esc(sure) + " önce" + (nabiz.saglik ? " (" + esc(nabiz.saglik) + ")" : "");
+          }
         }
-        var sure = sureMetni(Math.round(bilgi.yasDk * 60000));
-        if (bilgi.bayat) {
-          ihmalVar = true;
-          return '<div class="kv ihmal"><span class="k">' + baslik + '</span><span class="v"><span class="rozet kirmizi">İHMAL</span> son rapor: ' + esc(sure) + " önce</span></div>";
-        }
-        return '<div class="kv"><span class="k">' + baslik + '</span><span class="v"><span class="rozet yesil">canlı</span> son rapor: ' + esc(sure) + " önce</span></div>";
+
+        var anlamliMetin = ilerleme.sonIlerleme
+          ? esc(ilerleme.sonIlerleme)
+          : ((ilerleme.teslimKanitliBiten != null || ilerleme.aktifIs != null)
+            ? ("teslim: " + esc(ilerleme.teslimKanitliBiten || 0) + " · aktif: " + esc(ilerleme.aktifIs || 0) + " · bekleyen: " + esc(ilerleme.bekleyen || 0))
+            : '<span class="durum-gri">veri yok (yalnız nabız raporu)</span>');
+
+        var acikGorev = (a.tasks || []).filter(function (t) { return t && (t.status === "waiting" || t.status === "inProgress"); })[0];
+        var sonrakiMetin = ilerleme.beklenenAdim || ilerleme.sonrakiAdim || (acikGorev && (acikGorev.subject || acikGorev.file));
+        var sonrakiHtml = sonrakiMetin ? esc(sonrakiMetin) : '<span class="durum-gri">beklenen adım kaydı yok</span>';
+
+        return '<div class="op-kutu' + (bilgi && bilgi.bayat ? " ihmal" : "") + '">' +
+          '<div class="kv"><span class="k">' + baslik + '</span><span class="v">' + nabizRozet + " " + nabizMetin + '</span></div>' +
+          '<div class="kv"><span class="k">Son anlamlı ilerleme</span><span class="v">' + anlamliMetin + '</span></div>' +
+          '<div class="kv"><span class="k">Beklenen sonraki adım</span><span class="v">' + sonrakiHtml + '</span></div>' +
+          '</div>';
       });
     }
     var b = d.bridge || {};
     var kopruMetin = b.running ? (b.paused ? "duraklatıldı" : "erişilebilir") : "yanıt var ama çalışmıyor";
     var hat = '<div class="kv"><span class="k">Köprü</span><span class="v">' + esc(kopruMetin) +
       (b.version ? " · v" + esc(b.version) : "") + (b.computer ? " · " + esc(b.computer) : "") + "</span></div>";
-    hat += '<div class="kv"><span class="k">Tailscale hattı</span><span class="v">' + tailscaleMetni(d) + "</span></div>";
-    var html = satirlar.join("") + '<div class="bolum-baslik">Hat</div>' + hat +
-      '<div class="sub">Eşik: ' + gecerliEsik + " dk — aktif ajan durum raporunu en geç " + gecerliEsik + " dakikada bir tazeler; aşan İHMAL sayılır.</div>";
+    var tsKaynak = (d.tailscale || d.tailscaleStatus) ? d : { tailscale: ofis.tailscale };
+    hat += '<div class="kv"><span class="k">Tailscale hattı</span><span class="v">' + tailscaleMetni(tsKaynak) + "</span></div>";
+    if (ofis.tailscale && ofis.tailscale.serveUrl) {
+      hat += '<div class="kv"><span class="k">Tailscale Serve</span><span class="v mono">' + esc(ofis.tailscale.serveUrl) + "</span></div>";
+    }
+    var html = '<div class="op-alt-grid">' + satirlar.join("") + '</div><div class="bolum-baslik">Hat</div>' + hat +
+      '<div class="sub">Eşik: ' + gecerliEsik + " dk — son bağlantı (nabız) ile son anlamlı ilerleme ve beklenen sonraki adım ayrı izlenir.</div>";
     icerikKur("kartCanlilik", html);
     document.getElementById("noktaCanlilik").className = "dot " + (ihmalVar ? "bad" : (veriYokVar ? "warn" : "ok"));
   }).catch(function (e) { kartHata("kartCanlilik", "noktaCanlilik", e); });
@@ -2790,74 +3032,188 @@ document.getElementById("restartBtn").addEventListener("click", kopruRestart);
 gorevSecimiDoldur();
 
 function ofisOperasyon() {
-  var OFIS_BASE = "https://desktop-ne4l7pa.tail76627b.ts.net:8445";
-  function al(yol) {
-    return fetch(OFIS_BASE + yol, { cache: "no-store" }).then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    });
-  }
-  return Promise.all([
-    al("/veri/operations-protocol"),
-    al("/veri/yedek-durum"),
-    al("/veri/gunluk-ozet"),
-    al("/veri/istisna-kuyrugu"),
-    al("/veri/kararlar")
-  ]).then(function (arr) {
-    var proto = arr[0] || {}, yedek = arr[1] || {}, ozet = arr[2] || {}, istisna = arr[3] || {}, karar = arr[4] || {};
-    var h = '<div class="satir"><span>Protokol: <b>v' + esc(proto.version || "?") + '</b></span>' +
-      '<span>Yedek: <b>' + esc(yedek.saglam || 0) + '/' + esc(yedek.toplam || 0) + ' sağlam</b></span>' +
-      '<span>İstisna: <b>' + esc(istisna.toplam || 0) + '</b></span>' +
-      '<span>K28 Karar: <b>' + esc(karar.gecerli || 0) + ' geçerli / ' + esc(karar.toplam || 0) + '</b>' +
-      (karar.celiskili ? ' (' + esc(karar.celiskili) + ' çelişki)' : '') + '</span></div>';
+  return ofisVeriTopla().then(function (veri) {
+    var proto = veri.proto || {}, yedek = veri.yedek || {}, ozet = veri.ozet || {},
+      istisna = veri.istisna || {}, karar = veri.karar || {}, onay = veri.onay || (proto && proto.onayKapisi) || null;
+
+    /* 1) Yedek & Geri Yükleme Doğrulama + Günlük Yönetici Özeti (3 hat, gruplanmış bildirimler) */
+    var verifier = yedek.verifier || yedek.bagimsizVerifier || proto.verifier || ozet.verifier || null;
+    var yedekHtml = '<div class="op-alt-grid">' +
+      '<div class="op-kutu"><div class="bas">Yedek &amp; Geri Yükleme Doğrulama</div>' +
+      '<div class="kv"><span class="k">Protokol</span><span class="v"><b>v' + esc(proto.version || "?") + '</b></span></div>' +
+      '<div class="kv"><span class="k">Yedekler</span><span class="v"><b>' + esc(yedek.saglam || 0) + " / " + esc(yedek.toplam || 0) + "</b> sağlam" +
+      (yedek.bozuk ? ' <span class="rozet kirmizi">' + esc(yedek.bozuk) + " bozuk</span>" : "") + "</span></div>" +
+      '<div class="kv"><span class="k">Son yedek</span><span class="v">' + esc(yedek.sonYedek || yedek.lastBackupAt || "veri yok") + "</span></div>" +
+      '<div class="kv"><span class="k">Geri yükleme testi</span><span class="v">' +
+      (yedek.geriYuklemeTesti || yedek.restoreVerified != null
+        ? '<span class="rozet ' + ((yedek.restoreVerified === false || yedek.geriYuklemeTesti === "başarısız") ? "kirmizi" : "yesil") + '">' +
+          esc(yedek.geriYuklemeTesti || (yedek.restoreVerified ? "doğrulandı" : "başarısız")) + "</span>"
+        : '<span class="rozet gri">bekleniyor</span>') +
+      (yedek.lastRestoreTestAt ? " · " + esc(yedek.lastRestoreTestAt) : "") + "</span></div>" +
+      '<div class="kv"><span class="k">Bağımsız verifier</span><span class="v">' +
+      (verifier
+        ? '<span class="rozet ' + ((verifier.ok === false || verifier.durum === "hata") ? "kirmizi" : "yesil") + '">' +
+          esc(verifier.durum || verifier.sonuc || (verifier.ok ? "geçti" : "kaldı")) + "</span>" +
+          (verifier.zaman ? " · " + esc(verifier.zaman) : "")
+        : '<span class="rozet gri">veri yok</span>') + "</span></div>" +
+      "</div>";
+
     var hatlar = ozet.hatlar || {};
-    Object.keys(hatlar).forEach(function (ajan) {
-      var x = hatlar[ajan] || {}, b = x.baglantiNabiz || {}, m = x.anlamliIlerleme || {}, g = x.bildirimGrubu || {};
-      h += '<div class="satir"><span><b>' + esc(ajan) + '</b> · Nabız: ' + esc(b.saglik || "?") + '</span>' +
-        '<span>Teslim: ' + esc(m.teslimKanitliBiten || 0) + ' · Aktif: ' + esc(m.aktifIs || 0) + ' · Bekleyen: ' + esc(m.bekleyen || 0) + ' · İstisna: ' + esc(m.istisnaSayisi || 0) + ' · 24s Bildirim: ' + esc(g.total || 0) + '</span></div>';
-    });
-    document.getElementById("noktaOfisOp").className = (yedek.bozuk > 0 || karar.celiskili > 0) ? "dot warn" : "dot ok";
-    icerikKur("kartOfisOperasyon", h);
+    var hatAdlari = Object.keys(hatlar);
+    var ozetHtml = '<div class="op-kutu"><div class="bas">Günlük Yönetici Özeti (3 Hat · Gruplanmış Bildirimler)</div>';
+    if (!hatAdlari.length) {
+      ozetHtml += '<div class="bos-metin">Günlük özet hattı henüz boş.</div>';
+    } else {
+      hatAdlari.forEach(function (ajan) {
+        var x = hatlar[ajan] || {}, b = x.baglantiNabiz || {}, m = x.anlamliIlerleme || {}, g = x.bildirimGrubu || {};
+        var grupDetay = [];
+        if (g.kritik != null) grupDetay.push("kritik:" + g.kritik);
+        if (g.uyari != null) grupDetay.push("uyarı:" + g.uyari);
+        if (g.bilgi != null) grupDetay.push("bilgi:" + g.bilgi);
+        ozetHtml += '<div class="satir"><span><b>' + esc(ajan) + '</b> · Nabız: ' + esc(b.saglik || "?") + "</span>" +
+          "<span>Teslim: <b>" + esc(m.teslimKanitliBiten || 0) + "</b> · Aktif: " + esc(m.aktifIs || 0) +
+          " · Bekleyen: " + esc(m.bekleyen || 0) + " · İstisna: " + esc(m.istisnaSayisi || 0) +
+          " · 24s Bildirim: <b>" + esc(g.total || 0) + "</b>" +
+          (grupDetay.length ? " (" + esc(grupDetay.join(", ")) + ")" : "") + "</span></div>";
+      });
+    }
+    ozetHtml += "</div></div>";
+    document.getElementById("noktaOfisOp").className = (yedek.bozuk > 0 || (verifier && verifier.ok === false)) ? "dot warn" : "dot ok";
+    icerikKur("kartOfisOperasyon", yedekHtml + ozetHtml);
+
+    /* 2) Görev Sahiplenme & İstisna Kuyruğu */
+    var istisnaListe = Array.isArray(istisna.items) ? istisna.items : (Array.isArray(istisna.kuyruk) ? istisna.kuyruk : (Array.isArray(istisna.isler) ? istisna.isler : []));
+    var istToplam = istisna.toplam != null ? istisna.toplam : istisnaListe.length;
+    var istHtml = '<div class="kv"><span class="k">Kuyruk özeti</span><span class="v"><b>' + esc(istToplam) + "</b> istisna" +
+      (istisna.takilan != null ? " · " + esc(istisna.takilan) + " takılan" : "") +
+      (istisna.devirBekleyen != null ? " · " + esc(istisna.devirBekleyen) + " devir bekleyen" : "") + "</span></div>";
+    if (!istisnaListe.length) {
+      istHtml += '<div class="bos-metin">İstisna kuyruğu temiz — takılan, başarısız veya devir bekleyen iş yok.</div>';
+    } else {
+      istHtml += istisnaListe.slice(0, 15).map(function (it) {
+        it = it || {};
+        var deneme = it.deneme != null ? it.deneme : (it.attempts != null ? it.attempts : 0);
+        var maksDeneme = it.maksDeneme != null ? it.maksDeneme : (it.maxAttempts != null ? it.maxAttempts : "?");
+        var lease = it.leaseDurumu || it.lease || (it.leaseExpiresAt ? "bitiş: " + it.leaseExpiresAt : "—");
+        var devir = it.devirDurumu || it.handoff || "yok";
+        return '<div class="is-kart' + (it.durum === "basarisiz" || it.durum === "takildi" ? " hata-kart" : "") + '">' +
+          '<div class="ust"><span class="ad">' + esc(it.is || it.id || it.subject || "?") + '</span><span class="rozet sari">' + esc(it.durum || "istisna") + "</span></div>" +
+          '<div class="sure">Sahip: ' + esc(it.sahip || it.ajan || "—") + " · Lease: " + esc(lease) + " · Deneme: " + esc(deneme) + "/" + esc(maksDeneme) + " · Devir: " + esc(devir) + "</div>" +
+          (it.hata || it.neden ? '<div class="log">' + esc(it.hata || it.neden) + "</div>" : "") +
+          "</div>";
+      }).join("");
+    }
+    document.getElementById("noktaIstisna").className = istToplam > 0 ? "dot warn" : "dot ok";
+    icerikKur("kartIstisnaKuyrugu", istHtml);
+
+    /* 3) Karar Kayıtları */
+    var kararListe = Array.isArray(karar.items) ? karar.items : (Array.isArray(karar.kararlar) ? karar.kararlar : (Array.isArray(karar.kayitlar) ? karar.kayitlar : []));
+    var kararHtml = '<div class="kv"><span class="k">K28 Karar durumu</span><span class="v"><b>' + esc(karar.gecerli || 0) + "</b> geçerli / " + esc(karar.toplam || kararListe.length) + " toplam" +
+      (karar.celiskili ? ' <span class="rozet kirmizi">' + esc(karar.celiskili) + " çelişki</span>" : ' <span class="rozet yesil">çelişki yok</span>') + "</span></div>";
+    if (!kararListe.length) {
+      kararHtml += '<div class="bos-metin">Detaylı karar satırı dönmedi (yalnız özet sayaçları gösteriliyor).</div>';
+    } else {
+      kararHtml += kararListe.slice(0, 12).map(function (k) {
+        k = k || {};
+        var celiski = k.celiski || k.incelemeDurumu || k.durum || "geçerli";
+        var rozetSinif = /celisk|conflict|bekl/i.test(String(celiski)) ? "kirmizi" : "yesil";
+        return '<div class="satir"><span><b>' + esc(k.baslik || k.id || k.konu || "Karar") + "</b>" +
+          (k.kaynak ? ' <span class="sub">(' + esc(k.kaynak) + ")</span>" : "") + "</span>" +
+          '<span>' + (k.surum ? '<span class="hash-etiket">v' + esc(k.surum) + "</span> " : "") +
+          '<span class="rozet ' + rozetSinif + '">' + esc(celiski) + "</span></span></div>";
+      }).join("");
+    }
+    document.getElementById("noktaKarar").className = (karar.celiskili > 0) ? "dot warn" : "dot ok";
+    icerikKur("kartKararKayitlari", kararHtml);
+
+    /* 4) Kuru Çalışma (dryRun) & Riskli İşlem Onay Kapısı */
+    var onayListe = (onay && (Array.isArray(onay.items) ? onay.items : (Array.isArray(onay.bekleyen) ? onay.bekleyen : []))) || [];
+    var onayHtml = "";
+    if (!onay) {
+      onayHtml = '<div class="bos-metin">Onay kapısı verisi henüz Ofis uç noktasından yayınlanmıyor (/veri/onay-kapisi bekleniyor).</div>';
+      document.getElementById("noktaOnay").className = "dot gri";
+    } else if (!onayListe.length) {
+      onayHtml = '<div class="bos-metin">Bekleyen riskli işlem onayı yok. Tüm kuru çalışma (dryRun) kontrolleri temiz.</div>';
+      document.getElementById("noktaOnay").className = "dot ok";
+    } else {
+      onayHtml = onayListe.map(function (op) {
+        op = op || {};
+        var opId = op.id || op.islemId || "";
+        var opHash = op.hash || op.surumHash || op.versionHash || "hash-yok";
+        var dryRun = op.dryRun || op.kuruCalisma || null;
+        var dryMetin = dryRun ? (typeof dryRun === "string" ? dryRun : (dryRun.ozet || dryRun.summary || kisaJson(dryRun, 120))) : "kuru çalışma özeti yok";
+        return '<div class="is-kart">' +
+          '<div class="ust"><span class="ad">' + esc(op.islem || op.ad || opId || "Riskli işlem") + '</span><span class="rozet ' + (op.risk === "yüksek" ? "kirmizi" : "sari") + '">' + esc(op.risk || "onay gerekli") + "</span></div>" +
+          '<div class="sure">Kuru çalışma (dryRun): ' + esc(dryMetin) + "</div>" +
+          '<div class="sure" style="margin-top:4px">Sürüm/işlem hash: <span class="hash-etiket">' + esc(opHash) + "</span></div>" +
+          '<div style="display:flex;gap:8px;margin-top:8px">' +
+          '<button type="button" class="btn-kucuk" data-onay-karar="onay" data-onay-id="' + esc(opId) + '" data-onay-hash="' + esc(opHash) + '">Onayla (hash ile)</button>' +
+          '<button type="button" class="btn-kucuk tehlike" data-onay-karar="red" data-onay-id="' + esc(opId) + '" data-onay-hash="' + esc(opHash) + '">Reddet</button>' +
+          "</div></div>";
+      }).join("");
+      document.getElementById("noktaOnay").className = "dot warn";
+    }
+    icerikKur("kartOnayKapisi", onayHtml);
   }).catch(function (e) {
+    var msg = esc((e && e.message) || "bağlantı hatası");
     document.getElementById("noktaOfisOp").className = "dot bad";
-    icerikKur("kartOfisOperasyon", '<div class="hata">Ofis operasyon özeti alınamadı (' + esc((e && e.message) || "bağlantı hatası") + '). Tailscale veya Ofis 8445 açık olmalı.</div>');
+    icerikKur("kartOfisOperasyon", '<div class="hata">Ofis operasyon özeti alınamadı (' + msg + '). Tailscale veya Ofis 8445 açık olmalı.</div>');
+    document.getElementById("noktaIstisna").className = "dot warn";
+    icerikKur("kartIstisnaKuyrugu", '<div class="bos-metin">Ofis istisna kuyruğuna ulaşılamıyor (' + msg + ").</div>");
+    document.getElementById("noktaKarar").className = "dot warn";
+    icerikKur("kartKararKayitlari", '<div class="bos-metin">Karar kayıtlarına ulaşılamıyor (' + msg + ").</div>");
+    document.getElementById("noktaOnay").className = "dot warn";
+    icerikKur("kartOnayKapisi", '<div class="bos-metin">Onay kapısı verisine ulaşılamıyor (' + msg + ").</div>");
   });
 }
+
+document.getElementById("kartOnayKapisi").querySelector(".icerik").addEventListener("click", function (ev) {
+  var b = ev.target.closest ? ev.target.closest("[data-onay-karar]") : null;
+  if (!b) return;
+  var karar = b.getAttribute("data-onay-karar");
+  var opId = b.getAttribute("data-onay-id");
+  var opHash = b.getAttribute("data-onay-hash");
+  if (!window.confirm("İşlem (" + opId + ") için hash [" + opHash + "] ile '" + karar + "' kararı gönderilsin mi?")) return;
+  b.disabled = true;
+  ofisPost("/veri/onay-kapisi/karar", { id: opId, hash: opHash, surumHash: opHash, karar: karar })
+    .then(function () { _ofisP = null; ofisOperasyon(); })
+    .catch(function (e) {
+      b.disabled = false;
+      window.alert("Onay gönderilemedi: " + hataMetni(e));
+    });
+});
 
 /* ---------- Yenileme (sessiz: "Yükleniyor" ara ekranı yok, aynı içerik DOM'a yazılmaz) ---------- */
 var yenileniyor = false;
 function yenile() {
   if (yenileniyor) return;
   yenileniyor = true;
-  _ozetP = null; _uretimP = null; /* P6-37: her döngü taze özet/üretim çeker, döngü içi kartlar paylaşır */
-  var gorevler = [saglik(), ofisOperasyon()];
-  if (token()) {
-    gorevler.push(canlilik(), bilgisayar(), kota(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), paketler(), mesajlar(), galeri(), prototipler());
-  } else {
-    icerikKur("kartCanlilik", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartBilgisayar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartIsler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartAjanlar", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartFaz", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartFaz2", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartLgs", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartKilit", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartPosta", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartPaketler", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartMesaj", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartGaleri", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    icerikKur("kartPrototip", '<div class="hata">Önce Bağlantı bölümünden köprü tokenini gir.</div>');
-    var hataEl = document.getElementById("perfHata");
-    if (hataEl) { hataEl.style.display = "block"; hataEl.textContent = "Önce Bağlantı bölümünden köprü tokenini gir."; }
-    document.getElementById("noktaPerf").className = "dot bad";
-    baslikRozetGuncelle(0);
-  }
-  Promise.all(gorevler).then(function () {
+  _ozetP = null; _uretimP = null; _ofisP = null; /* her döngü taze özet/üretim/ofis çeker */
+  var saglikP = saglik();
+  var gorevler = [saglikP, ofisOperasyon(), kota()];
+  saglikP.then(function () {
+    var altGorevler = [];
+    if (kopruErisimHazirMi()) {
+      altGorevler.push(canlilik(), bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), paketler(), mesajlar(), galeri(), prototipler());
+    } else {
+      var uyariHtml = '<div class="hata">Bizim Ofis Proxy oturumu aktif değil ve yedek köprü tokeni girilmedi. Tailscale oturumunu kontrol edin veya Bağlantı ayarlarından yedek token girin.</div>';
+      ["kartCanlilik", "kartBilgisayar", "kartIsler", "kartAjanlar", "kartFaz", "kartFaz2", "kartLgs", "kartKilit", "kartPosta", "kartPaketler", "kartMesaj", "kartGaleri", "kartPrototip"].forEach(function (id) {
+        icerikKur(id, uyariHtml);
+      });
+      var hataEl = document.getElementById("perfHata");
+      if (hataEl) { hataEl.style.display = "block"; hataEl.textContent = "Bağlantı yok (Ofis Proxy kapalı, yedek token girilmedi)."; }
+      document.getElementById("noktaPerf").className = "dot bad";
+      baslikRozetGuncelle(0);
+    }
+    return Promise.all(gorevler.concat(altGorevler));
+  }).then(function () {
     tabanYaz(); /* B51: ilk açılış tabanı (açık + hatalı) burada yazılır */
     var d = new Date();
     var el = document.getElementById("sonYenileme");
     var metin = "Son yenileme: " + d.toLocaleTimeString("tr-TR");
     if (el.textContent !== metin) el.textContent = metin;
+    yenileniyor = false;
+  }).catch(function () {
     yenileniyor = false;
   });
 }
