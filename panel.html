@@ -846,7 +846,8 @@ function ofisVeriTopla() {
     ofisGet("/veri/kararlar"),
     opsiyonel("/veri/tailscale-durum"),
     opsiyonel("/veri/kaynak-valfi"),
-    opsiyonel("/veri/onay-kapisi")
+    opsiyonel("/veri/onay-kapisi"),
+    opsiyonel("/veri/oturum")
   ]).then(function (arr) {
     return {
       proto: arr[0] || {},
@@ -856,7 +857,8 @@ function ofisVeriTopla() {
       karar: arr[4] || {},
       tailscale: arr[5] || null,
       valf: arr[6] || null,
-      onay: arr[7] || null
+      onay: arr[7] || null,
+      oturum: arr[8] || null
     };
   });
   _ofisP.catch(function () { _ofisP = null; });
@@ -3034,13 +3036,25 @@ gorevSecimiDoldur();
 function ofisOperasyon() {
   return ofisVeriTopla().then(function (veri) {
     var proto = veri.proto || {}, yedek = veri.yedek || {}, ozet = veri.ozet || {},
-      istisna = veri.istisna || {}, karar = veri.karar || {}, onay = veri.onay || (proto && proto.onayKapisi) || null;
+      istisna = veri.istisna || {}, karar = veri.karar || {}, onay = veri.onay || (proto && proto.onayKapisi) || null,
+      oturum = veri.oturum || null;
+
+    if (ofisProxyBilgi && oturum) {
+      var oturumAcik = oturum.authenticated === true || oturum.ok === true || oturum.aktif === true;
+      ofisProxyBilgi.textContent = oturumAcik
+        ? "Tailscale / Bizim Ofis çerez oturumu (/veri/oturum) aktif; köprü tokeni tarayıcıda tutulmaz."
+        : "Tailscale / Bizim Ofis sunucu-tarafı oturumu tercih edilir; köprü tokeni tarayıcıda tutulmaz.";
+    }
 
     /* 1) Yedek & Geri Yükleme Doğrulama + Günlük Yönetici Özeti (3 hat, gruplanmış bildirimler) */
     var verifier = yedek.verifier || yedek.bagimsizVerifier || proto.verifier || ozet.verifier || null;
+    var probeGecen = yedek.probeGecen != null ? yedek.probeGecen : (proto.probeGecen != null ? proto.probeGecen : (veri.tailscale && veri.tailscale.probeGecen != null ? veri.tailscale.probeGecen : null));
+    var chainValid = yedek.chainValid != null ? yedek.chainValid : (karar.chainValid != null ? karar.chainValid : proto.chainValid);
+    var policyHash = proto.policyHash || karar.policyHash || yedek.policyHash || null;
     var yedekHtml = '<div class="op-alt-grid">' +
       '<div class="op-kutu"><div class="bas">Yedek &amp; Geri Yükleme Doğrulama</div>' +
-      '<div class="kv"><span class="k">Protokol</span><span class="v"><b>v' + esc(proto.version || "?") + '</b></span></div>' +
+      '<div class="kv"><span class="k">Protokol</span><span class="v"><b>v' + esc(proto.version || "?") + '</b>' +
+      (policyHash ? ' · <span class="hash-etiket">policy: ' + esc(String(policyHash).slice(0, 14)) + '</span>' : "") + '</span></div>' +
       '<div class="kv"><span class="k">Yedekler</span><span class="v"><b>' + esc(yedek.saglam || 0) + " / " + esc(yedek.toplam || 0) + "</b> sağlam" +
       (yedek.bozuk ? ' <span class="rozet kirmizi">' + esc(yedek.bozuk) + " bozuk</span>" : "") + "</span></div>" +
       '<div class="kv"><span class="k">Son yedek</span><span class="v">' + esc(yedek.sonYedek || yedek.lastBackupAt || "veri yok") + "</span></div>" +
@@ -3056,6 +3070,8 @@ function ofisOperasyon() {
           esc(verifier.durum || verifier.sonuc || (verifier.ok ? "geçti" : "kaldı")) + "</span>" +
           (verifier.zaman ? " · " + esc(verifier.zaman) : "")
         : '<span class="rozet gri">veri yok</span>') + "</span></div>" +
+      (chainValid != null ? '<div class="kv"><span class="k">Kanıt zinciri (chainValid)</span><span class="v"><span class="rozet ' + (chainValid ? "yesil" : "kirmizi") + '">' + (chainValid ? "geçerli" : "bozuk") + "</span></span></div>" : "") +
+      (probeGecen != null ? '<div class="kv"><span class="k">Probe geçen</span><span class="v"><b>' + esc(probeGecen) + "</b></span></div>" : "") +
       "</div>";
 
     var hatlar = ozet.hatlar || {};
