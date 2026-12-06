@@ -1,4 +1,6 @@
 /* Muse Kontrol Paneli — service worker (Web Push) */
+self.addEventListener('install', function (event) { self.skipWaiting(); });
+self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
 self.addEventListener('push', function (event) {
   var data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {}
@@ -7,6 +9,7 @@ self.addEventListener('push', function (event) {
     body: data.body || '',
     icon: 'icon-192.png',
     badge: 'icon-192.png',
+    silent: !!data.silent,
     data: { url: data.url || 'panel.html' }
   };
   event.waitUntil(self.registration.showNotification(title, options));
