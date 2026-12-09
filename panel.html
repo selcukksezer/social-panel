@@ -434,6 +434,11 @@
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
   </div>
 
+  <div class="card wide" id="kartYayinProgrami">
+    <h2><span class="dot" id="noktaYayinProgrami"></span>Yayın Programı (merkez kayıt)</h2>
+    <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  </div>
+
   <div class="card" id="kartBilgisayar">
     <h2><span class="dot" id="noktaBilgisayar"></span>Bilgisayar</h2>
     <div class="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
@@ -570,7 +575,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v45 · 6 Ara 2026 — Tailscale / Bizim Ofis proxy oturum akışı (yedek/manuel token uyarılı), Ajan Canlılığı (nabız / anlamlı ilerleme / sonraki adım), Görev Sahiplenme &amp; İstisna Kuyruğu, Karar Kayıtları, Kaynak Valfi &amp; Hata Bütçesi + Dinamik Alt-Ajan Ölçeği, Kuru Çalışma &amp; Hash Onay Kapısı, Yedek Doğrulama + 3-Hat Günlük Yönetici Özeti.</footer>
+<footer class="surum">Panel v46 · 10 Ara 2026 — yayın programı kartı (/panel/schedule)</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -877,7 +882,7 @@ function ozetAl() {
   var simdi = Date.now();
   if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
   _ozetZaman = simdi;
-  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {});
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v46"});
   _ozetP.catch(function () { _ozetP = null; });
   return _ozetP;
 }
@@ -1987,6 +1992,328 @@ function kilit() {
   }).catch(function (e) { kartHata("kartKilit", "noktaKilit", e); });
 }
 
+/* ---------- Yayın Programı (merkez kayıt; P6 v46, salt-okunur) ----------
+   /panel/schedule ucundan bugünün/yarının slotlarını, sıradaki slotu,
+   boş slot ve çakışma uyarılarını, stok bitişini ve kanal özetini gösterir.
+   Uç henüz yoksa (404) kart "bekleniyor" gösterir; panelin geri kalanı
+   çalışmaya devam eder. Komut/tıklama akışı yok — yalnız yenile() döngüsü. */
+function yayinProgramiAl() {
+  var yol = "/panel/schedule?days=3";
+  if (baglantiModu() === "ofis" && _ofisProxyDurum !== "yok") {
+    return fetch(OFIS_BASE + "/kopru" + yol, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({})
+    }).then(jsonCevapOku).catch(function (e) {
+      /* post()'taki gibi _ofisProxyDurum "yok" yapılmaz: bu ucun 404'ü
+         proxy durumunu zehirleyip diğer kartları düşürmemeli. */
+      if (token()) return directPost(yol, {});
+      throw e;
+    });
+  }
+  return directPost(yol, {});
+}
+function ypAlan(o, anahtarlar) {
+  if (!o || typeof o !== "object") return undefined;
+  for (var i = 0; i < anahtarlar.length; i++) {
+    if (o[anahtarlar[i]] !== undefined && o[anahtarlar[i]] !== null) return o[anahtarlar[i]];
+  }
+  return undefined;
+}
+function ypKatla(s) {
+  return String(s == null ? "" : s).toLowerCase()
+    .replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g")
+    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/\u0307/g, "").trim();
+}
+function ypTarihAnahtar(v) {
+  if (v == null) return "";
+  var s = String(v);
+  var m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + "-" + m[2] + "-" + m[3];
+  m = s.match(/(\d{2})\.(\d{2})\.(\d{4})/);
+  if (m) return m[3] + "-" + m[2] + "-" + m[1];
+  m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m) return m[3] + "-" + m[2] + "-" + m[1];
+  return s.trim();
+}
+function ypTarihGoster(anahtar) {
+  var m = String(anahtar || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(anahtar || "");
+  var gunAdi = "";
+  try {
+    gunAdi = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+      .toLocaleDateString("tr-TR", { weekday: "long" });
+  } catch (e) { gunAdi = ""; }
+  return m[3] + "." + m[2] + "." + m[1] + (gunAdi ? " " + gunAdi : "");
+}
+function ypYerelAnahtar(d) {
+  var ay = String(d.getMonth() + 1), gun = String(d.getDate());
+  if (ay.length < 2) ay = "0" + ay;
+  if (gun.length < 2) gun = "0" + gun;
+  return d.getFullYear() + "-" + ay + "-" + gun;
+}
+function ypSaat(slot) {
+  var v = ypAlan(slot, ["time", "saat", "hour"]);
+  if (v !== undefined) {
+    var m = String(v).match(/(\d{1,2}):(\d{2})/);
+    if (m) return (m[1].length < 2 ? "0" + m[1] : m[1]) + ":" + m[2];
+    return String(v);
+  }
+  var dt = ypAlan(slot, ["datetime", "at", "zaman", "scheduledAt", "publishAt", "yayinZamani", "tarihSaat"]);
+  if (dt !== undefined) {
+    var m2 = String(dt).match(/[T ](\d{1,2}):(\d{2})/) || String(dt).match(/(\d{1,2}):(\d{2})/);
+    if (m2) return (m2[1].length < 2 ? "0" + m2[1] : m2[1]) + ":" + m2[2];
+  }
+  return "";
+}
+function ypSlotTarih(slot, varsayilan) {
+  var v = ypAlan(slot, ["date", "tarih", "gun", "day", "datetime", "at", "scheduledAt", "publishAt", "yayinZamani", "tarihSaat"]);
+  return v !== undefined ? ypTarihAnahtar(v) : (varsayilan || "");
+}
+function ypKanal(slot) {
+  var v = ypAlan(slot, ["kanalKanonik", "channel", "kanal", "kanalAdi", "channelName", "name"]);
+  return v === undefined ? "" : String(v);
+}
+function ypBaslik(slot) {
+  var v = ypAlan(slot, ["title", "baslik", "name", "videoTitle"]);
+  return v === undefined ? "" : String(v);
+}
+function ypKisaBaslik(baslik, sinir) {
+  var b = String(baslik || "");
+  sinir = sinir || 44;
+  return b.length > sinir ? b.slice(0, sinir - 1) + "…" : b;
+}
+function ypRozet(slot) {
+  var ham = ypAlan(slot, ["state", "status", "durum"]);
+  if (ham === undefined || String(ham).trim() === "") return "";
+  var d = ypKatla(ham);
+  if (d === "yayinlandi" || d === "published" || d === "yayinda" || d === "tamamlandi" || d === "done") {
+    return '<span class="rozet yesil">Yayınlandı</span>';
+  }
+  if (d === "zamanlandi" || d === "scheduled" || d === "planlandi" || d === "pending" || d === "bekliyor") {
+    return '<span class="rozet">Zamanlandı</span>';
+  }
+  if (d === "hazir" || d === "ready") { return '<span class="rozet sari">Hazır</span>'; }
+  if (d === "gecikti" || d === "missed" || d === "late" || d === "overdue" || d === "kacirildi") {
+    return '<span class="rozet kirmizi">Gecikti</span>';
+  }
+  return '<span class="rozet gri">' + esc(String(ham)) + "</span>";
+}
+function ypSlotSatir(slot) {
+  var saat = ypSaat(slot);
+  var kanal = ypKanal(slot);
+  var baslik = ypBaslik(slot);
+  var sol = (saat ? saat : "—") + (kanal ? " · " + kanal : "");
+  var sag = "";
+  if (baslik) sag += '<span title="' + esc(baslik) + '">' + esc(ypKisaBaslik(baslik)) + "</span>";
+  var rozet = ypRozet(slot);
+  if (rozet) sag += (sag ? " " : "") + rozet;
+  if (!sag) sag = '<span class="durum-gri">—</span>';
+  return '<div class="kv"><span class="k">' + esc(sol) + '</span><span class="v">' + sag + "</span></div>";
+}
+function yayinProgramiHata(e) {
+  var detay = hataMetni(e);
+  icerikKur("kartYayinProgrami",
+    '<div class="bos-metin">Program verisi alınamadı — /panel/schedule bekleniyor</div>' +
+    (detay ? '<div class="sub">' + esc(detay) + "</div>" : ""));
+  document.getElementById("noktaYayinProgrami").className = "dot warn";
+}
+function yayinProgramiCiz(d) {
+  d = d || {};
+  var kaynak = ypAlan(d, ["source", "kaynak"]) || {};
+  var yasDk = ypAlan(kaynak, ["ageMinutes", "yasDakika", "age"]);
+  if (yasDk === undefined) yasDk = ypAlan(d, ["ageMinutes", "yasDakika"]);
+  var kayitSayisi = ypAlan(kaynak, ["count", "recordCount", "total", "kayitSayisi", "records", "kayit"]);
+  if (kayitSayisi === undefined) kayitSayisi = ypAlan(d, ["count", "recordCount", "total", "kayitSayisi"]);
+
+  /* Gün grupları: days[] ya da düz slots[] (tarihe göre gruplanır). */
+  var gunler = [], gunMap = {};
+  function gunEkle(anahtar, slot) {
+    var g = gunMap[anahtar];
+    if (!g) { g = { anahtar: anahtar, slotlar: [] }; gunMap[anahtar] = g; gunler.push(g); }
+    if (slot) g.slotlar.push(slot);
+  }
+  var gunListesi = ypAlan(d, ["days", "gunler"]);
+  if (Array.isArray(gunListesi)) {
+    gunListesi.forEach(function (g) {
+      if (!g || typeof g !== "object") return;
+      var anahtar = ypTarihAnahtar(ypAlan(g, ["date", "tarih", "gun", "day"]));
+      var liste = ypAlan(g, ["slots", "items", "kayitlar", "program"]) || [];
+      gunEkle(anahtar, null);
+      if (Array.isArray(liste)) liste.forEach(function (s) { gunEkle(ypSlotTarih(s, anahtar), s); });
+    });
+  } else {
+    var duz = ypAlan(d, ["slots", "kayitlar", "items", "program"]) || [];
+    if (Array.isArray(duz)) duz.forEach(function (s) { gunEkle(ypSlotTarih(s, ""), s); });
+  }
+  gunler.sort(function (a, b) { return a.anahtar < b.anahtar ? -1 : (a.anahtar > b.anahtar ? 1 : 0); });
+  gunler.forEach(function (g) {
+    g.slotlar.sort(function (a, b) { var x = ypSaat(a), y = ypSaat(b); return x < y ? -1 : (x > y ? 1 : 0); });
+  });
+  if (kayitSayisi === undefined) {
+    kayitSayisi = gunler.reduce(function (t, g) { return t + g.slotlar.length; }, 0);
+  }
+
+  var simdi = new Date();
+  var bugun = ypYerelAnahtar(simdi);
+  var yarin = ypYerelAnahtar(new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate() + 1));
+  var secilen = gunler.filter(function (g) { return g.anahtar === bugun || g.anahtar === yarin; });
+  if (!secilen.length) secilen = gunler.slice(0, 2);
+
+  var html = "";
+  var yasMetin = (yasDk === undefined || isNaN(Number(yasDk))) ? "—" : (Math.round(Number(yasDk)) + " dk");
+  html += '<div class="kv"><span class="k">Kaynak yaşı</span><span class="v"><b>' + esc(yasMetin) +
+    '</b> · ' + esc(String(kayitSayisi)) + " kayıt</span></div>";
+  var guncelleme = ypAlan(kaynak, ["updatedAt", "sonGuncelleme", "mtime", "generatedAt"]);
+  if (guncelleme !== undefined) {
+    html += '<div class="sub">Merkez kayıt: ' + esc(String(guncelleme)) + "</div>";
+  }
+
+  var siradaki = ypAlan(d, ["nextSlot", "siradakiSlot", "next"]);
+  html += '<div class="kv"><span class="k">Sıradaki slot</span><span class="v">';
+  if (siradaki && typeof siradaki === "object") {
+    var sTarih = ypTarihGoster(ypSlotTarih(siradaki, ""));
+    var sSaat = ypSaat(siradaki);
+    var sKanal = ypKanal(siradaki);
+    var sBaslik = ypBaslik(siradaki);
+    var parcalar = [];
+    if (sTarih) parcalar.push(sTarih);
+    if (sSaat) parcalar.push(sSaat);
+    if (sKanal) parcalar.push(sKanal);
+    html += "<b>" + esc(parcalar.join(" · ") || "—") + "</b>";
+    if (sBaslik) html += ' <span title="' + esc(sBaslik) + '">' + esc(ypKisaBaslik(sBaslik, 36)) + "</span>";
+    var sRozet = ypRozet(siradaki);
+    if (sRozet) html += " " + sRozet;
+  } else {
+    html += '<span class="durum-gri">sıradaki slot yok</span>';
+  }
+  html += "</span></div>";
+
+  var geciktiVar = false;
+  if (!secilen.length) {
+    html += '<div class="bos-metin">Program kaydı yok.</div>';
+  }
+  secilen.forEach(function (g) {
+    var baslik = g.anahtar === bugun ? "Bugün" : (g.anahtar === yarin ? "Yarın" : "Program");
+    var tarihMetin = ypTarihGoster(g.anahtar);
+    html += '<div class="bolum-baslik">' + esc(baslik + (tarihMetin ? " — " + tarihMetin : "")) + "</div>";
+    if (!g.slotlar.length) {
+      html += '<div class="sub">Bu gün için slot yok.</div>';
+      return;
+    }
+    g.slotlar.slice(0, 20).forEach(function (s) {
+      if (ypKatla(ypAlan(s, ["state", "status", "durum"])) === "gecikti") geciktiVar = true;
+      html += ypSlotSatir(s);
+    });
+    if (g.slotlar.length > 20) html += '<div class="sub">… +' + (g.slotlar.length - 20) + " slot daha</div>";
+  });
+
+  var bosSlotlar = ypAlan(d, ["emptySlots", "bosSlotlar"]) || [];
+  var cakismalar = ypAlan(d, ["conflicts", "cakismalar"]) || [];
+  if (!Array.isArray(bosSlotlar)) bosSlotlar = [bosSlotlar];
+  if (!Array.isArray(cakismalar)) cakismalar = [cakismalar];
+  if (bosSlotlar.length || cakismalar.length) {
+    html += '<div class="bolum-baslik">Uyarılar</div>';
+    bosSlotlar.slice(0, 12).forEach(function (b) {
+      var metin;
+      if (b && typeof b === "object") {
+        var bp = [];
+        var bt = ypTarihGoster(ypSlotTarih(b, ""));
+        if (bt) bp.push(bt);
+        var bs = ypSaat(b);
+        if (bs) bp.push(bs);
+        var bk = ypKanal(b);
+        if (bk) bp.push(bk);
+        metin = bp.join(" ") || kisaJson(b, 120);
+      } else {
+        metin = String(b);
+      }
+      html += '<div class="sub" style="color:#facc15">Boş slot: ' + esc(metin) + "</div>";
+    });
+    if (bosSlotlar.length > 12) html += '<div class="sub" style="color:#facc15">… +' + (bosSlotlar.length - 12) + " boş slot daha</div>";
+    cakismalar.slice(0, 8).forEach(function (c) {
+      var cMetin;
+      if (c && typeof c === "object") {
+        var cm = ypAlan(c, ["message", "mesaj", "description", "aciklama", "detail", "detay", "text"]);
+        if (cm !== undefined) { cMetin = String(cm); } else { var ct = ypAlan(c, ["tarih", "date"]); var cs = ypAlan(c, ["saat", "time"]); var ck = ypAlan(c, ["kanalKanonik", "kanal", "channel"]); var ci = ypAlan(c, ["ids", "kayitlar", "records"]); cMetin = (ct ? ypTarihGoster(ypTarihAnahtar(ct)) : "") + (cs ? " " + cs : "") + (ck ? " " + ck : "") + (Array.isArray(ci) ? " (" + ci.length + " kayıt: " + ci.join(", ") + ")" : ""); if (!cMetin.trim()) cMetin = kisaJson(c, 160); }
+      } else {
+        cMetin = String(c);
+      }
+      html += '<div class="hata">Çakışma: ' + esc(cMetin) + "</div>";
+    });
+    if (cakismalar.length > 8) html += '<div class="hata">… +' + (cakismalar.length - 8) + " çakışma daha</div>";
+  }
+
+  html += '<div class="bolum-baslik">Stok</div>';
+  var stokBitis = ypAlan(d, ["stockEnd", "stokBitis"]);
+  if (stokBitis === undefined) {
+    var stokObj = ypAlan(d, ["stock", "stok"]);
+    if (stokObj && typeof stokObj === "object") stokBitis = ypAlan(stokObj, ["end", "bitis", "endDate", "lastDate"]);
+  }
+  if (stokBitis !== undefined && stokBitis !== null && typeof stokBitis === "object") {
+    var sbTarih = ypAlan(stokBitis, ["date", "tarih", "end", "bitis", "lastDate", "endDate"]);
+    if (sbTarih !== undefined) {
+      html += '<div class="kv"><span class="k">Stok bitişi</span><span class="v"><b>' +
+        esc(ypTarihGoster(ypTarihAnahtar(sbTarih)) || String(sbTarih)) + "</b></span></div>";
+    } else {
+      Object.keys(stokBitis).sort().forEach(function (k) {
+        html += '<div class="kv"><span class="k">Stok bitişi · ' + esc(k) + '</span><span class="v"><b>' +
+          esc(ypTarihGoster(ypTarihAnahtar(stokBitis[k])) || String(stokBitis[k])) + "</b></span></div>";
+      });
+    }
+  } else if (stokBitis !== undefined && stokBitis !== null && String(stokBitis) !== "") {
+    html += '<div class="kv"><span class="k">Stok bitişi</span><span class="v"><b>' +
+      esc(ypTarihGoster(ypTarihAnahtar(stokBitis)) || String(stokBitis)) + "</b></span></div>";
+  } else {
+    html += '<div class="kv"><span class="k">Stok bitişi</span><span class="v"><span class="durum-gri">—</span></span></div>';
+  }
+
+  var kanalOzeti = ypAlan(d, ["byChannel", "kanalOzeti", "channels"]);
+  var kanalSatirlar = [];
+  if (Array.isArray(kanalOzeti)) {
+    kanalOzeti.forEach(function (c) {
+      if (!c || typeof c !== "object") return;
+      kanalSatirlar.push({
+        kanal: ypKanal(c) || String(ypAlan(c, ["id", "key"]) || "—"),
+        yaklasan: ypAlan(c, ["upcoming", "yaklasan", "gelecek", "scheduled", "bekleyen"]),
+        yayinlanan: ypAlan(c, ["published", "yayinlanan", "yayinlandi", "done"])
+      });
+    });
+  } else if (kanalOzeti && typeof kanalOzeti === "object") {
+    Object.keys(kanalOzeti).forEach(function (k) {
+      var c = kanalOzeti[k] || {};
+      kanalSatirlar.push({
+        kanal: k,
+        yaklasan: (c && typeof c === "object") ? ypAlan(c, ["upcoming", "yaklasan", "gelecek", "scheduled", "bekleyen"]) : undefined,
+        yayinlanan: (c && typeof c === "object") ? ypAlan(c, ["published", "yayinlanan", "yayinlandi", "done"]) : undefined
+      });
+    });
+  }
+  kanalSatirlar.sort(function (a, b) { return a.kanal < b.kanal ? -1 : (a.kanal > b.kanal ? 1 : 0); });
+  if (kanalSatirlar.length) {
+    kanalSatirlar.forEach(function (r) {
+      html += '<div class="kv"><span class="k">' + esc(r.kanal) + '</span><span class="v">yaklaşan <b>' +
+        esc(r.yaklasan === undefined ? "—" : String(r.yaklasan)) + "</b> · yayınlanan <b>" +
+        esc(r.yayinlanan === undefined ? "—" : String(r.yayinlanan)) + "</b></span></div>";
+    });
+  } else {
+    html += '<div class="sub">Kanal özeti yok.</div>';
+  }
+
+  icerikKur("kartYayinProgrami", html);
+  var bayat = yasDk !== undefined && !isNaN(Number(yasDk)) && Number(yasDk) > 180;
+  document.getElementById("noktaYayinProgrami").className =
+    (geciktiVar || bosSlotlar.length || cakismalar.length || bayat) ? "dot warn" : "dot ok";
+}
+function yayinProgrami() {
+  return yayinProgramiAl().then(function (d) {
+    try { yayinProgramiCiz(d || {}); }
+    catch (e) { yayinProgramiHata(e); }
+  }).catch(function (e) { yayinProgramiHata(e); });
+}
+
 /* ---------- Paketler (0906: /panel/packages, tur filtresi + superseded) ---------- */
 var PAKET_FILTRE = ""; /* "" = varsayilan (hukumssuz workdir haric) */
 var PAKET_FILTRELER = [
@@ -2366,9 +2693,12 @@ document.getElementById("dpKapat").addEventListener("click", dosyaKapat);
    gömüsü (embed/v2, MANIFEST'teki video ID'leri); embed.js yalnız ilk
    açmada bir kez yüklenir, gömü yüklenemezse "TikTok'ta aç" bağlantısı
    kalır. Yalnız hub grubunda; teslim listesine dokunulmadı. */
-/* v41 hazırlığı (kullanıcı emri 2026-12-05 09:32–09:33): panelde yalnız
-   onaylı 11 prototip görünür — NovaV ve Ocuz Abi çıkarıldı (iptal edilmişti),
-   Nexusboxlab ve Suika listeye eklendi. */
+/* Adım 1 (0851, 2026-12-08): onay hükmü artık bu listeden gelmez —
+   tek kaynak sim-kanonik.json'dır (kullanıcı kararı 08:48: 4 onaylı,
+   7 kalıcı red); köprü satırları simId/canonical/approvalState taşır,
+   kart sayısı simCounts.canonicalSimTotal'dır. PROTO_SIMLER yalnız
+   eski köprü (simCounts yok) yedeğinde ad süzgeci olarak kalır;
+   "onaylı" iddiası taşımaz. */
 var PROTO_SIMLER = ["tater.html", "bongo.html", "tater2.html", "zuno.html", "super.html", "splitworks.html", "qqbluel.html", "aleatorio.html", "bimball.html", "nexusboxlab.html", "suika.html"];
 /* v36: hub prototiplerinin TikTok referans videoları (MANIFEST.md'den; video ID'leri
    indirilen en çok izlenen videolara ait). Ocuz Abi'nin referansı yok — haritada
@@ -2393,6 +2723,68 @@ function tiktokGomuYukle() {
   document.head.appendChild(s);
 }
 function prototipler() {
+  /* Adım 1: birincil kaynak /panel/sims kanonik alanları.
+     simCounts yoksa (eski köprü) yedek yola düşülür. */
+  post("/panel/sims", { kind: "sim", limit: 500 }).then(function (d) {
+    if (!d || !d.simCounts) { prototiplerYedek(); return; }
+    var sc = d.simCounts;
+    var items = (d.items || []).filter(function (f) { return f.kind === "sim"; });
+    function rozet(f) {
+      if (!sc.recordAvailable) return "kanonik kayıt yok";
+      if (f.canonicalStale) return "bayat (hash tutmuyor)";
+      if (f.canonical && f.approvalState === "approved")
+        return "onaylı kanonik" + (f.approval && f.approval.version ? " · " + f.approval.version : "");
+      if (f.approvalState === "rejected") return "reddedildi (kalıcı)";
+      if (f.relation === "exact-copy") return "kopya: " + (f.duplicateOfSimId || "");
+      if (f.relation === "superseded") return "eski sürüm: " + (f.duplicateOfSimId || "");
+      if (f.approvalState === "unregistered")
+        return "kayıtsız" + (f.simIdCandidate ? " (aday: " + f.simIdCandidate + ")" : "");
+      return f.approvalState || "";
+    }
+    function satirHtmlK(f) {
+      var ad = girisAdi(f);
+      var tarih = girisTarih(f);
+      var alt = esc(boyutMetni(f.size)) + (tarih ? " · " + esc(yasMetni(tarih)) : "");
+      var r = rozet(f);
+      if (r) alt += " · " + esc(r);
+      var m = f.simMeta || {};
+      if (m.seed) alt += " · tohum: " + esc(m.seed);
+      var satir = '<div class="proto-satir" data-yol="' + esc(f.path || "") + '" data-ad="' + esc(ad) + '" data-boyut="' + (f.size == null ? "" : f.size) + '">' +
+        '<div class="proto-bilgi"><div class="ad">' + esc(ad) + '</div><div class="alt">' + alt + "</div></div></div>";
+      var ref = PROTO_REFERANS[ad.toLowerCase()];
+      if (!ref) return satir;
+      var videoUrl = "https://www.tiktok.com/" + ref.kanal + "/video/" + ref.id;
+      return '<div class="proto-satir-wrap">' + satir +
+        '<button class="proto-ref-dugme" data-ref="' + esc(ad) + '">▶ Referans video</button>' +
+        '<div class="proto-ref-kutu" data-refkutu="' + esc(ad) + '">' +
+        '<blockquote class="tiktok-embed" cite="' + esc(videoUrl) + '" data-video-id="' + esc(ref.id) + '" style="max-width:605px;min-width:325px;"><section><a target="_blank" title="' + esc(ref.kanal) + '" href="' + esc(videoUrl) + '">' + esc(ref.kanal) + '</a></section></blockquote>' +
+        '<a class="proto-ref-ac" target="_blank" href="' + esc(videoUrl) + '">TikTok\'ta aç ↗</a>' +
+        "</div></div>";
+    }
+    if (!items.length) {
+      icerikKur("kartPrototip", '<div class="bos-metin">Henüz prototip teslimi yok.</div>');
+      document.getElementById("noktaPrototip").className = "dot ok";
+      return;
+    }
+    var baslik = sc.recordAvailable
+      ? "Kanonik sim: " + sc.canonicalSimTotal + (sc.recordVersion ? " · kayıt " + sc.recordVersion : "")
+      : "Kanonik kayıt yok" + (sc.recordReason ? " (" + sc.recordReason + ")" : "");
+    var html = '<div class="proto-grup-baslik">' + esc(baslik) + "</div>";
+    if (sc.recordAvailable) {
+      var onayli = items.filter(function (f) { return f.canonical && f.approvalState === "approved"; });
+      var kayitli = items.filter(function (f) { return f.simId && !(f.canonical && f.approvalState === "approved"); });
+      var kayitsiz = items.filter(function (f) { return !f.simId; });
+      if (onayli.length) html += '<div class="proto-liste">' + onayli.map(satirHtmlK).join("") + "</div>";
+      if (kayitli.length) html += '<div class="proto-grup-baslik" style="margin-top:14px">Diğer kayıtlı (kopya / reddedildi / bayat)</div><div class="proto-liste">' + kayitli.map(satirHtmlK).join("") + "</div>";
+      if (kayitsiz.length) html += '<div class="proto-grup-baslik" style="margin-top:14px">Kayıtsız</div><div class="proto-liste">' + kayitsiz.map(satirHtmlK).join("") + "</div>";
+    } else {
+      html += '<div class="proto-liste">' + items.map(satirHtmlK).join("") + "</div>";
+    }
+    icerikKur("kartPrototip", html);
+    document.getElementById("noktaPrototip").className = "dot ok";
+  }).catch(function () { prototiplerYedek(); });
+}
+function prototiplerYedek() {
   var prodP = uretimAl().then(function (d) {
     var simler = [];
     ((d && d.areas) || []).forEach(function (a) {
@@ -3210,10 +3602,10 @@ function yenile() {
   saglikP.then(function () {
     var altGorevler = [];
     if (kopruErisimHazirMi()) {
-      altGorevler.push(canlilik(), bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), paketler(), mesajlar(), galeri(), prototipler());
+      altGorevler.push(canlilik(), yayinProgrami(), bilgisayar(), performans(), isler(), ajanlar(), fazlar(), faz2(), lgs(), kilit(), posta(), paketler(), mesajlar(), galeri(), prototipler());
     } else {
       var uyariHtml = '<div class="hata">Bizim Ofis Proxy oturumu aktif değil ve yedek köprü tokeni girilmedi. Tailscale oturumunu kontrol edin veya Bağlantı ayarlarından yedek token girin.</div>';
-      ["kartCanlilik", "kartBilgisayar", "kartIsler", "kartAjanlar", "kartFaz", "kartFaz2", "kartLgs", "kartKilit", "kartPosta", "kartPaketler", "kartMesaj", "kartGaleri", "kartPrototip"].forEach(function (id) {
+      ["kartCanlilik", "kartYayinProgrami", "kartBilgisayar", "kartIsler", "kartAjanlar", "kartFaz", "kartFaz2", "kartLgs", "kartKilit", "kartPosta", "kartPaketler", "kartMesaj", "kartGaleri", "kartPrototip"].forEach(function (id) {
         icerikKur(id, uyariHtml);
       });
       var hataEl = document.getElementById("perfHata");
