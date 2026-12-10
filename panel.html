@@ -575,7 +575,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v47 · 10 Ara 2026 — yayın programı kartı (/panel/schedule)</footer>
+<footer class="surum">Panel v48 · 10 Ara 2026 — ajan kartlarında alt-ajan rozeti + detay (Ek 25/26)</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -882,7 +882,7 @@ function ozetAl() {
   var simdi = Date.now();
   if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
   _ozetZaman = simdi;
-  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v47"});
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v48"});
   _ozetP.catch(function () { _ozetP = null; });
   return _ozetP;
 }
@@ -1494,8 +1494,21 @@ function ajanKartHtml(a, veri) {
   if (veri.bekliyor > 0) alt += '<span class="rozet kirmizi">' + veri.bekliyor + " bekliyor</span>";
   if (veri.yapiliyor > 0) alt += '<span class="rozet">' + veri.yapiliyor + " yapılıyor</span>";
   if (veri.bekliyor === 0 && veri.yapiliyor === 0) alt += '<span class="rozet gri">açık görev yok</span>';
+  /* Ek 25 (P3 2026-12-10): alt-ajan rozeti — veri /panel/agents subAgents;
+     reported=false ise gri "bildirilmedi", staleBlock ise sarı "bayat". */
+  var aa = veri.altAjan;
+  if (aa && aa.reported === true) {
+    alt += '<span class="rozet' + (aa.staleBlock ? " sari" : "") + '">alt-ajan: ' + esc(aa.active != null ? aa.active : "?") + "/" + esc(aa.cap != null ? aa.cap : "?") + (aa.staleBlock ? " (bayat)" : "") + "</span>";
+  } else if (aa) {
+    alt += '<span class="rozet gri">alt-ajan bildirilmedi</span>';
+  }
   var govde = '<div class="isi">' + esc(a.isi) + "</div>";
   if (veri.sonAcik) govde += '<div class="son-gorev">son açık görev: ' + esc(veri.sonAcik) + "</div>";
+  /* Ek 26 (P3 2026-12-10): alt-ajan detay satırı — sayı/tavan + ölçüm yaşı + ajan notu. */
+  if (aa && aa.reported === true) {
+    var aaYas = aa.at ? yasMetni(Date.parse(aa.at) || 0) : "";
+    govde += '<div class="son-gorev">alt-ajan detayı: ' + esc(aa.active != null ? aa.active : "?") + "/" + esc(aa.cap != null ? aa.cap : "?") + " aktif" + (aaYas ? " · ölçüm " + esc(aaYas) : "") + (aa.note ? " · " + esc(aa.note) : "") + "</div>";
+  }
   if (veri.excerpt) {
     var ozet = String(veri.excerpt).replace(/\s+/g, " ").trim();
     if (ozet.length > 180) ozet = ozet.slice(0, 180) + "…";
@@ -1539,6 +1552,7 @@ function ajanVerisiAl() {
         toplam: a.inbox.total || 0,
         kalp: sr.updatedAt ? (Date.parse(sr.updatedAt) || 0) : 0,
         excerpt: sr.excerpt || sr.text || "",
+        altAjan: (sr.subAgents && typeof sr.subAgents === "object") ? sr.subAgents : null,
         truncated: sr.truncated === true,
         sonAcik: acik.length ? (acik[0].subject || acik[0].file || "") : ""
       };
@@ -1558,7 +1572,7 @@ function ajanlar() {
     return ajanVerisiAl().then(function (harita) {
       var toplamAcik = 0;
       var kartlar = AJANLAR.map(function (a) {
-        var veri = harita[String(a.kutu).toLowerCase()] || { bekliyor: 0, yapiliyor: 0, toplam: 0, kalp: 0, excerpt: "", truncated: false, sonAcik: "" };
+        var veri = harita[String(a.kutu).toLowerCase()] || { bekliyor: 0, yapiliyor: 0, toplam: 0, kalp: 0, excerpt: "", altAjan: null, truncated: false, sonAcik: "" };
         toplamAcik += veri.bekliyor + veri.yapiliyor;
         return ajanKartHtml(a, veri);
       });
@@ -1578,7 +1592,7 @@ function ajanlar() {
         ]).then(function (sonuc) {
           var sayac = sonuc[1];
           toplamAcik += sayac.bekliyor + sayac.yapiliyor;
-          return ajanKartHtml(a, { bekliyor: sayac.bekliyor, yapiliyor: sayac.yapiliyor, toplam: sayac.toplam, kalp: sonuc[0], excerpt: "", truncated: false, sonAcik: "" });
+          return ajanKartHtml(a, { bekliyor: sayac.bekliyor, yapiliyor: sayac.yapiliyor, toplam: sayac.toplam, kalp: sonuc[0], excerpt: "", altAjan: null, truncated: false, sonAcik: "" });
         });
       });
       return Promise.all(kartP).then(function (kartlar) {
