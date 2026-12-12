@@ -575,7 +575,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v50 · 10 Ara 2026 — sim kapsama hub klasöründen (11/11; kök 3/11 yanıltıyordu)</footer>
+<footer class="surum">Panel v51 · 12 Ara 2026 — posta kutularına Sistem (ofis) eklendi; sim kapsama hub 11/11</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -597,6 +597,8 @@ var POSTA_KUTULARI = [
   { ad: "Oyun (videocu) - Giden", yol: "F:\\Muse\\ajanlar\\oyun\\giden" },
   { ad: "GKK - Gelen", yol: "F:\\Muse\\ajanlar\\gkk\\gelen" },
   { ad: "GKK - Giden", yol: "F:\\Muse\\ajanlar\\gkk\\giden" },
+  { ad: "Sistem (ofis) - Gelen", yol: "F:\\Muse\\ajanlar\\sistem\\gelen" },
+  { ad: "Sistem (ofis) - Giden", yol: "F:\\Muse\\ajanlar\\sistem\\giden" },
   { ad: "Sohbet", yol: "F:\\Muse\\ajanlar\\sohbet" },
   { ad: "Üretim - Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
   { ad: "Üretim - Oyun", yol: "F:\\Muse\\ajanlar\\uretim\\oyun" },
@@ -882,7 +884,7 @@ function ozetAl() {
   var simdi = Date.now();
   if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
   _ozetZaman = simdi;
-  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v50"});
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v51"});
   _ozetP.catch(function () { _ozetP = null; });
   return _ozetP;
 }
