@@ -575,7 +575,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v54 · 16 Ara 2026 · hatalı iş rozeti köprü sayacından (errorsToday, B36) — toplam/çalışan iş summary'den</footer>
+<footer class="surum">Panel v55 · 25 Ara 2026 · posta kutusu etiketleri güncel hatlar (asistan/lülülü/videocu/gkk, B25)</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -591,14 +591,14 @@ var KOPRU = (location.protocol === "https:" ? (sakliAdres.indexOf("https://") ==
 var AJANLAR_YOL = "F:\\Muse\\ajanlar";
 
 var POSTA_KUTULARI = [
-  { ad: "Bot (lülülü) - Gelen", yol: "F:\\Muse\\ajanlar\\bot\\gelen" },
-  { ad: "Bot (lülülü) - Giden", yol: "F:\\Muse\\ajanlar\\bot\\giden" },
-  { ad: "Oyun (videocu) - Gelen", yol: "F:\\Muse\\ajanlar\\oyun\\gelen" },
-  { ad: "Oyun (videocu) - Giden", yol: "F:\\Muse\\ajanlar\\oyun\\giden" },
+  { ad: "Asistan (bot) - Gelen", yol: "F:\\Muse\\ajanlar\\bot\\gelen" },
+  { ad: "Asistan (bot) - Giden", yol: "F:\\Muse\\ajanlar\\bot\\giden" },
+  { ad: "Videocu (oyun) - Gelen", yol: "F:\\Muse\\ajanlar\\oyun\\gelen" },
+  { ad: "Videocu (oyun) - Giden", yol: "F:\\Muse\\ajanlar\\oyun\\giden" },
   { ad: "GKK - Gelen", yol: "F:\\Muse\\ajanlar\\gkk\\gelen" },
   { ad: "GKK - Giden", yol: "F:\\Muse\\ajanlar\\gkk\\giden" },
-  { ad: "Sistem (ofis) - Gelen", yol: "F:\\Muse\\ajanlar\\sistem\\gelen" },
-  { ad: "Sistem (ofis) - Giden", yol: "F:\\Muse\\ajanlar\\sistem\\giden" },
+  { ad: "Lülülü (sistem) - Gelen", yol: "F:\\Muse\\ajanlar\\sistem\\gelen" },
+  { ad: "Lülülü (sistem) - Giden", yol: "F:\\Muse\\ajanlar\\sistem\\giden" },
   { ad: "Sohbet", yol: "F:\\Muse\\ajanlar\\sohbet" },
   { ad: "Üretim - Video", yol: "F:\\Muse\\ajanlar\\uretim\\video" },
   { ad: "Üretim - Oyun", yol: "F:\\Muse\\ajanlar\\uretim\\oyun" },
@@ -615,7 +615,8 @@ var URETIM_KLASORLERI = [
   { ad: "Üretim — Stok Videolar", yol: "F:\\Muse\\ajanlar\\uretim\\video\\stok-20261205", videoOnly: true, limit: 120 }
 ];
 var YEDEK_AJANLAR = [
-  { ad: "lülülü", rol: "bot", isi: "", kutu: "bot" },
+  { ad: "asistan", rol: "bot", isi: "", kutu: "bot" },
+  { ad: "lülülü", rol: "sistem", isi: "", kutu: "sistem" },
   { ad: "videocu", rol: "video", isi: "", kutu: "oyun" },
   { ad: "gkk", rol: "gkk", isi: "", kutu: "gkk" }
 ];
@@ -887,7 +888,7 @@ function ozetAl() {
   var simdi = Date.now();
   if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
   _ozetZaman = simdi;
-  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v54"});
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v55"});
   _ozetP.catch(function () { _ozetP = null; });
   return _ozetP;
 }
