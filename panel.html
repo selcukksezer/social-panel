@@ -567,7 +567,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v57 · 25 Ara 2026 · kapalı Bizim Ofis kartı/bağlantısı kaldırıldı</footer>
+<footer class="surum">Panel v58 · 27 Ara 2026 · asılı köprü uçları 20 sn zaman aşımıyla yenilemeyi kilitlemiyor</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -779,10 +779,35 @@ function jsonCevapOku(r) {
   });
 }
 
+/* Asılı bir köprü/Ofis ucu yenileme kilidini sonsuza kadar tutmasın:
+   20 sn içinde yanıt yoksa istek iptal edilir ve hata kartta görünür.
+   Zaman aşımı status=408 taşır; post() bunu proxy yokluğu sanıp aynı
+   isteği ikinci kez doğrudan köprüye göndermez. */
+var FETCH_ZAMAN_ASIMI_MS = 20000;
+function zamanAsimliFetch(url, secenekler) {
+  secenekler = secenekler || {};
+  if (typeof AbortController === "undefined") return fetch(url, secenekler);
+  var denetleyici = new AbortController();
+  var zamanlayici = setTimeout(function () { denetleyici.abort(); }, FETCH_ZAMAN_ASIMI_MS);
+  secenekler.signal = denetleyici.signal;
+  return fetch(url, secenekler).then(function (r) {
+    clearTimeout(zamanlayici);
+    return r;
+  }).catch(function (e) {
+    clearTimeout(zamanlayici);
+    if (e && e.name === "AbortError") {
+      var err = new Error("zaman aşımı (20 sn) — uç yanıt vermedi");
+      err.status = 408;
+      throw err;
+    }
+    throw e;
+  });
+}
+
 function directPost(yol, govde) {
   var t = token();
   if (!t) return Promise.reject(new Error("köprü tokeni girilmedi (yedek mod)"));
-  return fetch(KOPRU + yol, {
+  return zamanAsimliFetch(KOPRU + yol, {
     method: "POST",
     headers: {
       "Authorization": "Bearer " + t,
@@ -794,7 +819,7 @@ function directPost(yol, govde) {
 
 function post(yol, govde) {
   if (baglantiModu() === "ofis" && _ofisProxyDurum !== "yok") {
-    return fetch(OFIS_BASE + "/kopru" + yol, {
+    return zamanAsimliFetch(OFIS_BASE + "/kopru" + yol, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -817,13 +842,13 @@ function post(yol, govde) {
 }
 
 function ofisGet(yol) {
-  return fetch(OFIS_BASE + yol, { cache: "no-store", credentials: "include" }).then(function (r) {
+  return zamanAsimliFetch(OFIS_BASE + yol, { cache: "no-store", credentials: "include" }).then(function (r) {
     if (!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   });
 }
 function ofisPost(yol, govde) {
-  return fetch(OFIS_BASE + yol, {
+  return zamanAsimliFetch(OFIS_BASE + yol, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
@@ -880,7 +905,7 @@ function ozetAl() {
   var simdi = Date.now();
   if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
   _ozetZaman = simdi;
-  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v57"});
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v58"});
   _ozetP.catch(function () { _ozetP = null; });
   return _ozetP;
 }
@@ -912,17 +937,18 @@ function saglik() {
   var nokta = document.getElementById("saglikNokta");
   var durum = document.getElementById("kopruDurum");
   var proxyP = (baglantiModu() === "ofis")
-    ? fetch(OFIS_BASE + "/kopru/health", { credentials: "include", cache: "no-store" })
+    ? zamanAsimliFetch(OFIS_BASE + "/kopru/health", { credentials: "include", cache: "no-store" })
         .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(function (j) { _ofisProxyDurum = "aktif"; baglantiDurumGuncelle(); return { kaynak: "Bizim Ofis Proxy", veri: unwrap(j) || {} }; })
-        .catch(function () {
+        .catch(function (e) {
+          if (e && e.status === 408) throw e;
           _ofisProxyDurum = "yok";
           baglantiDurumGuncelle();
-          return fetch(KOPRU + "/health").then(function (r) { return r.json(); }).then(function (j) {
+          return zamanAsimliFetch(KOPRU + "/health").then(function (r) { return r.json(); }).then(function (j) {
             return { kaynak: token() ? "Yedek Manuel Token" : "Doğrudan Köprü (tokensiz)", veri: unwrap(j) || {} };
           });
         })
-    : fetch(KOPRU + "/health").then(function (r) { return r.json(); }).then(function (j) {
+    : zamanAsimliFetch(KOPRU + "/health").then(function (r) { return r.json(); }).then(function (j) {
         return { kaynak: "Yedek Manuel Token", veri: unwrap(j) || {} };
       });
   return proxyP
@@ -2024,7 +2050,7 @@ function kilit() {
 function yayinProgramiAl() {
   var yol = "/panel/schedule?days=3";
   if (baglantiModu() === "ofis" && _ofisProxyDurum !== "yok") {
-    return fetch(OFIS_BASE + "/kopru" + yol, {
+    return zamanAsimliFetch(OFIS_BASE + "/kopru" + yol, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -2032,7 +2058,7 @@ function yayinProgramiAl() {
     }).then(jsonCevapOku).catch(function (e) {
       /* post()'taki gibi _ofisProxyDurum "yok" yapılmaz: bu ucun 404'ü
          proxy durumunu zehirleyip diğer kartları düşürmemeli. */
-      if (token()) return directPost(yol, {});
+      if (token() && !(e && e.status === 408)) return directPost(yol, {});
       throw e;
     });
   }
