@@ -567,7 +567,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v63 · 28 Ara 2026 · çevrimdışıyken yenileme atlanır, bağlantı gelince anında yenilenir</footer>
+<footer class="surum">Panel v64 · 28 Ara 2026 · geri/ileri önbelleğinden dönüşte bayat panel anında yenilenir</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -911,7 +911,7 @@ function ozetAl() {
   var simdi = Date.now();
   if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
   _ozetZaman = simdi;
-  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v63"});
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v64"});
   _ozetP.catch(function () { _ozetP = null; });
   return _ozetP;
 }
@@ -3757,6 +3757,7 @@ yenile();
 setInterval(function () { if (!document.hidden && navigator.onLine !== false) yenile(); }, 15000); /* B101+B103: gizli sekme/çevrimdışı istek/pil tasarrufu */
 document.addEventListener("visibilitychange", function () { if (!document.hidden) yenile(); });
 window.addEventListener("online", function () { if (!document.hidden) yenile(); }); /* B103: bağlantı dönünce 15 sn beklemeden tazele */
+window.addEventListener("pageshow", function (e) { if (e.persisted && !document.hidden && navigator.onLine !== false) yenile(); }); /* B104: bfcache dönüşünde bayat görünüm 15 sn beklemeden tazelenir */
 </script>
 <script>
 /* Web Push — izin isteği bildirimleri (bağımsız push servisi, port 8446) */
