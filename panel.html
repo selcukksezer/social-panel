@@ -567,7 +567,7 @@
   </div>
 </div>
 
-<footer class="surum">Panel v72 · 29 Ara 2026 · köprü adresinde sorgu/parça/kullanıcı-bilgisi reddedilir, istek yolu bozulmaz</footer>
+<footer class="surum">Panel v73 · 29 Ara 2026 · localStorage engelliyse panel ölmez, oturumluk çalışır</footer>
 
 <div class="dosya-pencere" id="dosyaPencere" hidden>
   <div class="dp-baslik"><span class="dp-ad" id="dpAd"></span><button type="button" id="dpKapat">Kapat ✕</button></div>
@@ -578,7 +578,14 @@
 "use strict";
 var HTTPS_KAPI = "https://desktop-ne4l7pa.tail76627b.ts.net:8443";
 var OFIS_BASE = "https://desktop-ne4l7pa.tail76627b.ts.net:8445";
-var sakliAdres = (localStorage.getItem("kopruAdres") || "").trim().replace(/\/+$/, "");
+/* B113: localStorage erisimi engelli tarayicida (gizli mod/politika)
+   getItem/setItem firlatir; ilk okuma scriptin basinda oldugu icin
+   panel tamamen oluyordu. Tum depo erisimi bu sarmalayicilardan gecer:
+   okuma hatasi bos deger, yazma/silme hatasi sessiz (oturumluk calisir). */
+function depoOku(anahtar) { try { return localStorage.getItem(anahtar); } catch (e) { return null; } }
+function depoYaz(anahtar, deger) { try { localStorage.setItem(anahtar, deger); } catch (e) {} }
+function depoSil(anahtar) { try { localStorage.removeItem(anahtar); } catch (e) {} }
+var sakliAdres = (depoOku("kopruAdres") || "").trim().replace(/\/+$/, "");
 /* B111: B110 doğrulaması yalnız adres değişirken çalışıyordu; açılışta
    saklı adres (v70 öncesi yazılmış şemasız/göreli değer) olduğu gibi
    KOPRU oluyor, token göreli yola gidebiliyordu. Açılışta da aynı
@@ -635,9 +642,9 @@ var baglantiPanel = document.getElementById("baglantiPanel");
 var baglantiBtn = document.getElementById("baglantiBtn");
 var baglantiUyari = document.getElementById("baglantiUyari");
 var _ofisProxyDurum = "bilinmiyor"; /* "bilinmiyor" | "aktif" | "yok" */
-function token() { return (localStorage.getItem("kopruToken") || "").trim(); }
+function token() { return (depoOku("kopruToken") || "").trim(); }
 function baglantiModu() {
-  var m = localStorage.getItem("kopruBaglantiMod");
+  var m = depoOku("kopruBaglantiMod");
   if (m === "manuel" || m === "ofis") return m;
   return "ofis";
 }
@@ -668,19 +675,19 @@ function baglantiDurumGuncelle() {
   if (mod === "manuel" && !tVar) baglantiPanel.hidden = false;
   baglantiBtn.classList.toggle("acik", !baglantiPanel.hidden);
 }
-tokenInput.value = localStorage.getItem("kopruToken") || "";
+tokenInput.value = depoOku("kopruToken") || "";
 tokenInput.addEventListener("change", function () {
-  localStorage.setItem("kopruToken", tokenInput.value.trim());
+  depoYaz("kopruToken", tokenInput.value.trim());
   baglantiDurumGuncelle();
   yenile();
 });
 tokenInput.addEventListener("input", function () {
-  localStorage.setItem("kopruToken", tokenInput.value.trim());
+  depoYaz("kopruToken", tokenInput.value.trim());
   baglantiDurumGuncelle();
 });
 if (baglantiModSel) {
   baglantiModSel.addEventListener("change", function () {
-    localStorage.setItem("kopruBaglantiMod", baglantiModSel.value);
+    depoYaz("kopruBaglantiMod", baglantiModSel.value);
     _ofisProxyDurum = "bilinmiyor";
     baglantiDurumGuncelle();
     yenile();
@@ -688,8 +695,8 @@ if (baglantiModSel) {
 }
 if (tokenTemizleBtn) {
   tokenTemizleBtn.addEventListener("click", function () {
-    localStorage.removeItem("kopruToken");
-    localStorage.setItem("kopruBaglantiMod", "ofis");
+    depoSil("kopruToken");
+    depoYaz("kopruBaglantiMod", "ofis");
     tokenInput.value = "";
     _ofisProxyDurum = "bilinmiyor";
     baglantiDurumGuncelle();
@@ -705,7 +712,7 @@ adresInput.addEventListener("change", function () {
      Yalnız http(s):// ile başlayan adres kabul edilir; geçersizde
      eski adres korunur ve alan ona geri döner. */
   if (!/^https?:\/\/[^\s/@?#]+(\/[^\s@?#]*)?$/.test(v)) { adresInput.value = KOPRU; return; }
-  localStorage.setItem("kopruAdres", v);
+  depoYaz("kopruAdres", v);
   KOPRU = v;
   yenile();
 });
@@ -925,7 +932,7 @@ function ozetAl() {
   var simdi = Date.now();
   if (_ozetP && simdi - _ozetZaman < 10000) return _ozetP;
   _ozetZaman = simdi;
-  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v72"});
+  _ozetP = post("/panel/summary?detail=summary&chatLimit=5&chatOffset=0", {"panelVersion":"v73"});
   _ozetP.catch(function () { _ozetP = null; });
   return _ozetP;
 }
@@ -1498,7 +1505,7 @@ function bugunAnahtar() {
 }
 function gorulenOku() {
   try {
-    var g = JSON.parse(localStorage.getItem("panelGorulen") || "null");
+    var g = JSON.parse(depoOku("panelGorulen") || "null");
     if (g && typeof g.acik === "number" && typeof g.hatali === "number") {
       if (g.gun !== bugunAnahtar()) g.hatali = 0; /* hatalı sayısı güne göre */
       return g;
@@ -1507,7 +1514,7 @@ function gorulenOku() {
   return null;
 }
 function gorulenYaz() {
-  try { localStorage.setItem("panelGorulen", JSON.stringify({ acik: SON_ACIK, hatali: SON_HATALI < 0 ? 0 : SON_HATALI, gun: bugunAnahtar() })); } catch (e) {}
+  try { depoYaz("panelGorulen", JSON.stringify({ acik: SON_ACIK, hatali: SON_HATALI < 0 ? 0 : SON_HATALI, gun: bugunAnahtar() })); } catch (e) {}
 }
 function yeniHesapla() {
   var g = gorulenOku();
@@ -3040,7 +3047,7 @@ function sekmeGoster(ad) {
   for (var i = 0; i < sayfalar.length; i++) sayfalar[i].hidden = sayfalar[i].getAttribute("data-sayfa") !== ad;
   var btns = document.querySelectorAll("#sekmeler button");
   for (var j = 0; j < btns.length; j++) btns[j].classList.toggle("aktif", btns[j].getAttribute("data-sekme") === ad);
-  try { localStorage.setItem("panelSekme", ad); } catch (e) {}
+  try { depoYaz("panelSekme", ad); } catch (e) {}
 }
 document.getElementById("sekmeler").addEventListener("click", function (ev) {
   var b = ev.target.closest ? ev.target.closest("button[data-sekme]") : null;
@@ -3052,7 +3059,7 @@ document.getElementById("sekmeler").addEventListener("click", function (ev) {
 });
 (function () {
   var kayitli = null;
-  try { kayitli = localStorage.getItem("panelSekme"); } catch (e) {}
+  try { kayitli = depoOku("panelSekme"); } catch (e) {}
   if (kayitli && document.querySelector('.sekme-sayfa[data-sayfa="' + kayitli + '"]')) sekmeGoster(kayitli);
 })();
 
